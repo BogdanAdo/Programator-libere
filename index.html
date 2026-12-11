@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planificare tură</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1d2330;--mut:#6b7385;--bd:#e2e5eb;--acc:#2456d6;
+--z:#fff6d6;--zb:#e8c64a;--n:#e3e8fb;--nb:#6a7bd1;--l:#eef0f4;--warn:#d92d20;
+--co:#d9f2e0;--cot:#17693a;--cpx:#dbe9fd;--cpxt:#1b4f9c;--cm:#fde0e0;--cmt:#a32121;--zlp:#ecdffa;--zlpt:#6a2fa3;--cps:#ffe8cf;--cpst:#9a5410}
+@media(prefers-color-scheme:dark){:root{--bg:#14171d;--card:#1d2129;--tx:#e8ebf1;--mut:#9aa3b5;--bd:#2d3340;--acc:#6b93ff;
+--z:#3a3417;--zb:#8a7424;--n:#222a4a;--nb:#4a5aa8;--l:#1a1d24;--warn:#ff6b5e;
+--co:#173a25;--cot:#7fdca0;--cpx:#172a4a;--cpxt:#8db8ff;--cm:#4a1c1c;--cmt:#ff9a9a;--zlp:#32204a;--zlpt:#c8a2f5;--cps:#4a3317;--cpst:#ffc589}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+header{padding:14px 16px 0;max-width:1200px;margin:0 auto}
+h1{margin:0;font-size:22px}
+.sub{color:var(--mut);font-size:13px;margin-top:2px}
+main{max-width:1200px;margin:0 auto;padding:12px 16px 40px}
+.tabs{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.tab{border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:7px 14px;border-radius:999px;cursor:pointer;font:inherit}
+.tab.on{background:var(--acc);border-color:var(--acc);color:#fff}
+button,select,input{font:inherit;color:var(--tx)}
+button{border:1px solid var(--bd);background:var(--card);padding:6px 12px;border-radius:8px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.danger{color:var(--warn)}
+button:disabled{opacity:.5;cursor:default}
+input,select{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:6px 8px;max-width:100%}
+.ebar{position:sticky;top:0;z-index:5;background:var(--acc);color:#fff;padding:8px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ebar b{margin-right:auto}
+.ebar button{padding:5px 12px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}
+.bar h2{margin:0 auto 0 0;font-size:18px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.card h3{margin:0 0 6px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.dow{font-size:12px;color:var(--mut);text-align:center;font-weight:600}
+.cell{background:var(--l);border:1px solid var(--bd);border-radius:10px;padding:6px;min-height:96px;font-size:12px;overflow:hidden}
+.cell.Z{background:var(--z);border-color:var(--zb)}
+.cell.N{background:var(--n);border-color:var(--nb)}
+.cell.L{opacity:.55;min-height:50px}
+.cell.empty{background:none;border:none}
+.cell.today{outline:2px solid var(--acc)}
+.cell.warn{border-color:var(--warn);box-shadow:inset 0 0 0 2px var(--warn)}
+.edit .cell.Z,.edit .cell.N{cursor:pointer}
+.dnum{font-weight:700;font-size:14px}
+.sh{font-size:11px;color:var(--mut)}
+.wd{display:none}
+.vt{font-size:11px;margin-top:2px;color:var(--acc);font-weight:600}
+.cnt{font-size:11px;margin-top:4px;color:var(--mut)}
+.cnt.bad{color:var(--warn);font-weight:700}
+.chip{display:inline-block;margin:2px 3px 0 0;padding:1px 7px;border-radius:999px;font-size:11px;line-height:1.55}
+.co{background:var(--co);color:var(--cot)}.cpx{background:var(--cpx);color:var(--cpxt)}.cm{background:var(--cm);color:var(--cmt)}.zlp{background:var(--zlp);color:var(--zlpt)}.cps{background:var(--cps);color:var(--cpst)}
+.legend{display:flex;gap:6px 12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:10px 0}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid var(--bd)}
+.alert{background:var(--cm);color:var(--cmt);border:1px solid var(--warn);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.mut{color:var(--mut)}
+ol.ord{margin:8px 0;padding-left:24px}
+ol.ord li{padding:3px 0}
+ol.ord li.first{font-weight:700}
+.tag{font-size:11px;background:var(--acc);color:#fff;border-radius:999px;padding:1px 8px;margin-left:6px;font-weight:600}
+table{border-collapse:collapse;font-size:13px}
+td,th{border-bottom:1px solid var(--bd);padding:4px 10px;text-align:center}
+td:first-child,th:first-child{text-align:left}
+dialog{border:1px solid var(--bd);border-radius:14px;background:var(--card);color:var(--tx);max-width:520px;width:calc(100% - 24px);padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h3{margin-top:0}
+dialog ul{padding-left:0;list-style:none}
+dialog li{display:flex;gap:8px;align-items:center;margin:4px 0}
+.small{font-size:12px;color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;z-index:20;max-width:90%;display:none;font-size:14px}
+#toast.err{background:#b42318}
+#foot{text-align:center;padding:10px;font-size:12px}
+#foot a{color:var(--mut)}
+@media(max-width:720px){
+ .dow{display:none}.grid{display:block}
+ .cell{margin-bottom:8px;min-height:0;font-size:14px}
+ .cell.L,.cell.empty{display:none}
+ .wd{display:inline}
+ .chip{font-size:13px}
+}
+</style>
+</head>
+<body>
+<div id="ebar"></div>
+<header>
+ <h1 id="title">Planificare tură</h1>
+ <div class="sub">Program 12/24 · 12/48 — tura de zi 07:00–19:00, tura de noapte 19:00–07:00</div>
+ <div class="tabs" id="tabs"></div>
+</header>
+<main id="app"></main>
+<div id="foot"></div>
+<dialog id="dlg"></dialog>
+<div id="toast"></div>
+
+<script>
+const LS='tura_gh_cfg_v1';
+const CODES={CO:'Concediu de odihnă',CP:'Compensații',CM:'Concediu medical',ZLP:'Zi liberă plătită',cp:'Compensații speciale'};
+const CL={CO:'co',CP:'cpx',CM:'cm',ZLP:'zlp',cp:'cps'};
+const MONTHS=['Ianuarie','Februarie','Martie','Aprilie','Mai','Iunie','Iulie','August','Septembrie','Octombrie','Noiembrie','Decembrie'];
+const WD=['duminică','luni','marți','miercuri','joi','vineri','sâmbătă'];
+const DEFAULT={version:1,settings:{team:'Tura mea',anchor:'2026-12-01',threshold:5},members:[],absences:{},vacations:[
+ {id:'craciun',name:'Crăciun',periods:{},order:[]},
+ {id:'revelion',name:'Revelion',periods:{},order:[]},
+ {id:'schi',name:'Vacanța de schi',periods:{},order:[]},
+ {id:'paste',name:'Paște',periods:{},order:[]},
+ {id:'1mai',name:'1 Mai',periods:{},order:[]},
+ {id:'toamna',name:'Vacanța de toamnă',periods:{},order:[]}]};
+
+let data=null,editing=false,dirty=false,view='cal',dayOpen=null;
+const now=new Date();
+let cm={y:now.getFullYear(),m:now.getMonth()};
+let vacYear=now.getFullYear();
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const fmt=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12)};
+const fmtRo=s=>{const[y,m,d]=s.split('-');return `${d}.${m}.${y}`};
+const b64=s=>{const b=new TextEncoder().encode(s);let r='';b.forEach(x=>r+=String.fromCharCode(x));return btoa(r)};
+
+function normalize(d){
+ d.settings=Object.assign({team:'Tura mea',anchor:'2026-12-01',threshold:5},d.settings||{});
+ d.members=d.members||[];d.absences=d.absences||{};
+ d.vacations=d.vacations||structuredClone(DEFAULT.vacations);
+ d.vacations.forEach(v=>{v.periods=v.periods||{};v.order=v.order||[]});
+ return d;
+}
+function shiftOf(ds){
+ const diff=Math.round((parse(ds)-parse(data.settings.anchor))/864e5);
+ const k=((diff%4)+4)%4;
+ return k===0?'Z':k===1?'N':'L';
+}
+const shiftLabel=s=>s==='Z'?'Zi 07–19':s==='N'?'Noapte 19–07':'liber';
+
+/* ---------- config GitHub ---------- */
+function guessCfg(){
+ const h=location.hostname,p=location.pathname.split('/').filter(Boolean);
+ let owner='',repo='';
+ if(h.endsWith('.github.io')){owner=h.split('.')[0];repo=(p[0]&&!p[0].includes('.'))?p[0]:owner+'.github.io'}
+ return {owner,repo,branch:'main',path:'data.json',token:''};
+}
+function getCfg(){try{return Object.assign(guessCfg(),JSON.parse(localStorage.getItem(LS)||'{}'))}catch{return guessCfg()}}
+function setCfg(c){try{localStorage.setItem(LS,JSON.stringify(c))}catch{}}
+const apiBase=c=>`https://api.github.com/repos/${c.owner}/${c.repo}/contents/${encodeURI(c.path)}`;
+const apiHdr=c=>({Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json'});
+
+async function load(){
+ try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;data=normalize(await r.json())}
+ catch{data=normalize(structuredClone(DEFAULT))}
+}
+
+async function pullLatest(){
+ const c=getCfg();
+ if(dirty)return true;
+ try{
+  const r=await fetch(`${apiBase(c)}?ref=${encodeURIComponent(c.branch)}`,{headers:{...apiHdr(c),Accept:'application/vnd.github.raw+json'},cache:'no-store'});
+  if(r.status===401||r.status===403){toast('Tokenul nu mai este valid sau nu are drepturi. Reconectează-te.',true);return false}
+  if(r.ok){data=normalize(JSON.parse(await r.text()))}
+ }catch{}
+ return true;
+}
+
+async function save(){
+ const c=getCfg();
+ if(!c.token){openSetup();return}
+ const base=apiBase(c);
+ setBusy(true);
+ try{
+  let sha;
+  const g=await fetch(`${base}?ref=${encodeURIComponent(c.branch)}`,{headers:apiHdr(c),cache:'no-store'});
+  if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw new Error('GitHub '+g.status);
+  const body={message:'Actualizare planificare '+new Date().toISOString().slice(0,16).replace('T',' '),content:b64(JSON.stringify(data,null,2)),branch:c.branch};
+  if(sha)body.sha=sha;
+  const p=await fetch(base,{method:'PUT',headers:{...apiHdr(c),'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!p.ok){const j=await p.json().catch(()=>({}));throw new Error('GitHub '+p.status+(j.message?': '+j.message:''))}
+  dirty=false;toast('Salvat în GitHub. Pagina publică se actualizează în ~1 minut.');
+ }catch(e){toast('Eroare la salvare: '+e.message,true)}
+ setBusy(false);render();
+}
+function setBusy(b){document.querySelectorAll('.ebar button').forEach(x=>x.disabled=b)}
+
+/* ---------- UI helpers ---------- */
+let toastT;
+function toast(m,err){const t=$('#toast');t.textContent=m;t.className=err?'err':'';t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',err?6000:3500)}
+function markDirty(){dirty=true;const b=$('#saveBtn');if(b)b.disabled=false;const s=$('#dirtyTxt');if(s)s.textContent='modificări nesalvate'}
+function showDlg(html){const d=$('#dlg');d.innerHTML=html;if(!d.open)d.showModal()}
+function closeDlg(){dayOpen=null;const d=$('#dlg');if(d.open)d.close()}
+const memberOpts=(ex=[])=>data.members.filter(m=>!ex.includes(m)).map(m=>`<option>${esc(m)}</option>`).join('');
+const codeOpts=()=>Object.entries(CODES).map(([k,v])=>`<option value="${k}">${k} — ${v}</option>`).join('');
+const chip=a=>`<span class="chip ${CL[a.c]||'cpx'}" title="${esc(CODES[a.c]||'')}">${esc(a.n)} · ${esc(a.c)}</span>`;
+
+function vacTags(ds){
+ let r='';
+ data.vacations.forEach(v=>{
+  Object.values(v.periods).forEach(p=>{if(p&&p.start&&p.end&&ds>=p.start&&ds<=p.end)r+=`<div class="vt">🏖 ${esc(v.name)}</div>`});
+ });
+ return r;
+}
+
+/* ---------- Calendar ---------- */
+function renderCal(){
+ const {y,m}=cm;
+ const lead=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate();
+ const thr=+data.settings.threshold,today=fmt(new Date());
+ let cells='',warns=[];
+ for(let i=0;i<lead;i++)cells+='<div class="cell empty"></div>';
+ for(let d=1;d<=dim;d++){
+  const ds=`${y}-${pad(m+1)}-${pad(d)}`,s=shiftOf(ds),list=data.absences[ds]||[];
+  const over=s!=='L'&&list.length>thr;
+  if(over)warns.push(ds);
+  let body='';
+  if(s!=='L'){
+   body=list.map(chip).join('')+(list.length?`<div class="cnt ${over?'bad':''}">${over?'⚠ ':''}${list.length} liberi</div>`:'');
+  }
+  cells+=`<div class="cell ${s}${over?' warn':''}${ds===today?' today':''}"${editing&&s!=='L'?` data-a="openDay" data-d="${ds}"`:''}>
+   <div><span class="dnum">${d}</span> <span class="wd">${WD[new Date(y,m,d).getDay()]}</span> <span class="sh">${shiftLabel(s)}</span></div>${vacTags(ds)}${body}</div>`;
+ }
+ const dows=['L','Ma','Mi','J','V','S','D'].map(x=>`<div class="dow">${x}</div>`).join('');
+ const alert=warns.length?`<div class="alert">⚠ Peste ${thr} persoane libere în ${warns.length===1?'ziua':'zilele'}: ${warns.map(fmtRo).join(', ')}</div>`:'';
+
+ const legend=`<div class="legend"><span><i class="sw" style="background:var(--z)"></i>Tura de zi 07–19</span><span><i class="sw" style="background:var(--n)"></i>Tura de noapte 19–07</span><span><i class="sw" style="background:var(--l)"></i>Liber</span>${Object.entries(CODES).map(([k,v])=>`<span><span class="chip ${CL[k]}">${k}</span>${v}</span>`).join('')}</div>`;
+
+ const counts={};
+ Object.entries(data.absences).forEach(([ds,l])=>{
+  if(ds.slice(0,7)!==`${y}-${pad(m+1)}`)return;
+  l.forEach(a=>{(counts[a.n]=counts[a.n]||{})[a.c]=(counts[a.n][a.c]||0)+1});
+ });
+ const names=Object.keys(counts).sort((a,b)=>a.localeCompare(b,'ro'));
+ const summary=`<details class="card"><summary>Rezumat lună (ture libere per persoană)</summary>${names.length?`<table><tr><th>Nume</th>${Object.keys(CODES).map(k=>`<th>${k}</th>`).join('')}</tr>${names.map(n=>`<tr><td>${esc(n)}</td>${Object.keys(CODES).map(k=>`<td>${counts[n][k]||''}</td>`).join('')}</tr>`).join('')}</table>`:'<p class="mut">Nimic înregistrat în luna aceasta.</p>'}</details>`;
+
+ const range=editing?`<div class="card"><h3>Adaugă perioadă</h3>
+  <div class="row"><select id="r-n">${memberOpts()}</select><select id="r-c">${codeOpts()}</select></div>
+  <div class="row"><label>De la <input type="date" id="r-a"></label><label>până la <input type="date" id="r-b"></label></div>
+  <div class="row"><button class="pri" data-a="rangeAdd">Adaugă pe turele din perioadă</button><button class="danger" data-a="rangeDel">Elimină din perioadă</button></div>
+  <div class="small">Se aplică doar zilelor în care echipa lucrează (zi sau noapte). Pentru o singură zi, atinge ziua din calendar.</div></div>`:'';
+
+ return `<div class="bar"><h2>${MONTHS[m]} ${y}</h2><button data-a="prev">‹</button><button data-a="today">Azi</button><button data-a="next">›</button></div>
+ ${alert}<div class="grid">${dows}${cells}</div>${legend}${range}${summary}`;
+}
+
+/* ---------- Vacanțe ---------- */
+function renderVac(){
+ const yrs=[];for(let y=now.getFullYear()-1;y<=now.getFullYear()+3;y++)yrs.push(y);
+ let html=`<div class="bar"><h2>Vacanțe și priorități</h2><label>An <select data-c="vacYear">${yrs.map(y=>`<option${y===vacYear?' selected':''}>${y}</option>`).join('')}</select></label>${editing?'<button data-a="vacNew">+ Vacanță</button>':''}</div>`;
+ data.vacations.forEach(v=>{
+  const p=v.periods[vacYear]||{};
+  const per=editing?`<div class="row"><label>De la <input type="date" data-c="vacStart" data-v="${esc(v.id)}" value="${esc(p.start||'')}"></label><label>până la <input type="date" data-c="vacEnd" data-v="${esc(v.id)}" value="${esc(p.end||'')}"></label></div>`
+   :`<div class="mut">${p.start&&p.end?fmtRo(p.start)+' – '+fmtRo(p.end):'Perioadă nestabilită pentru '+vacYear}</div>`;
+  const ord=v.order.map((n,i)=>`<li class="${i===0?'first':''}">${esc(n)}${i===0?'<span class="tag">la rând</span>':''}${editing?` <button data-a="vacUp" data-v="${esc(v.id)}" data-i="${i}">↑</button><button data-a="vacDown" data-v="${esc(v.id)}" data-i="${i}">↓</button><button class="danger" data-a="vacRm" data-v="${esc(v.id)}" data-i="${i}">✕</button>`:''}</li>`).join('')||'<li class="mut">Listă goală</li>';
+  const ed=editing?`<div class="row"><select id="va-${esc(v.id)}">${memberOpts(v.order)}</select><button data-a="vacAdd" data-v="${esc(v.id)}">Adaugă în listă</button></div>
+   <div class="row"><button data-a="vacRot" data-v="${esc(v.id)}">Primul trece la coadă</button><button data-a="vacRen" data-v="${esc(v.id)}">Redenumește</button><button class="danger" data-a="vacDel" data-v="${esc(v.id)}">Șterge vacanța</button></div>`:'';
+  html+=`<section class="card"><h3>${esc(v.name)}</h3>${per}<ol class="ord">${ord}</ol>${ed}</section>`;
+ });
+ return html;
+}
+
+/* ---------- Echipă / Setări (doar editare) ---------- */
+function renderTeam(){
+ return `<div class="bar"><h2>Echipa</h2></div><div class="card">
+ ${data.members.length?data.members.map((n,i)=>`<div class="row"><span style="min-width:180px">${esc(n)}</span><button data-a="memRen" data-i="${i}">Redenumește</button><button class="danger" data-a="memDel" data-i="${i}">Șterge</button></div>`).join(''):'<p class="mut">Nu există membri. Adaugă primul nume mai jos.</p>'}
+ <div class="row"><input id="mem-new" placeholder="Nume prenume" size="26"><button class="pri" data-a="memAdd">Adaugă</button></div>
+ <div class="small">La ștergere, istoricul absențelor din calendar rămâne; persoana dispare din listele de vacanțe.</div></div>`;
+}
+function renderSet(){
+ const c=getCfg(),s=data.settings;
+ return `<div class="bar"><h2>Setări</h2></div>
+ <div class="card"><h3>Tura</h3>
+  <div class="row"><label>Nume tură <input data-c="setTeam" value="${esc(s.team)}"></label></div>
+  <div class="row"><label>Prima zi de tură de zi a echipei <input type="date" data-c="setAnchor" value="${esc(s.anchor)}"></label></div>
+  <div class="small">Ciclul se repetă la 4 zile: zi (07–19), noapte (19–07), apoi 2 zile libere. Alege o dată în care echipa a avut tura de zi.</div>
+  <div class="row"><label>Avertizare peste <input type="number" min="0" data-c="setThr" value="${esc(s.threshold)}" style="width:70px"> persoane libere</label></div></div>
+ <div class="card"><h3>Conexiune GitHub</h3>
+  <div class="mut">${c.owner&&c.repo?esc(c.owner+'/'+c.repo)+' · '+esc(c.branch)+' · '+esc(c.path):'neconfigurat'}</div>
+  <div class="row"><button data-a="openSetup">Schimbă conexiunea</button><button class="danger" data-a="disconnect">Șterge tokenul din acest browser</button></div></div>
+ <div class="card"><h3>Copie de siguranță</h3>
+  <div class="row"><button data-a="export">Descarcă data.json</button><label><button data-a="importPick">Încarcă data.json</button></label><input type="file" id="imp" accept=".json,application/json" hidden></div></div>`;
+}
+
+/* ---------- render ---------- */
+function render(){
+ document.body.classList.toggle('edit',editing);
+ $('#title').textContent=data.settings.team||'Planificare tură';
+ const tabs=[['cal','Calendar'],['vac','Vacanțe']];
+ if(editing)tabs.push(['team','Echipă'],['set','Setări']);
+ if(!tabs.some(t=>t[0]===view))view='cal';
+ $('#tabs').innerHTML=tabs.map(([k,l])=>`<button class="tab${k===view?' on':''}" data-a="tab" data-k="${k}">${l}</button>`).join('');
+ $('#ebar').innerHTML=editing?`<div class="ebar"><b>Mod editare <span id="dirtyTxt" style="font-weight:400">${dirty?'· modificări nesalvate':''}</span></b><button id="saveBtn" class="pri" data-a="save"${dirty?'':' disabled'}>Salvează în GitHub</button><button data-a="exitEdit">Ieși</button></div>`:'';
+ $('#app').innerHTML=view==='cal'?renderCal():view==='vac'?renderVac():view==='team'?renderTeam():renderSet();
+ $('#foot').innerHTML=editing?'':'<a href="#" data-a="startEdit">Editare</a>';
+ if(dayOpen)showDlg(dayDlg(dayOpen));
+}
+
+/* ---------- absențe ---------- */
+function addAbs(ds,n,c){
+ if(shiftOf(ds)==='L')return false;
+ const l=data.absences[ds]=data.absences[ds]||[];
+ const i=l.findIndex(a=>a.n===n);
+ if(i>=0)l[i].c=c;else l.push({n,c});
+ return true;
+}
+function delAbs(ds,n){
+ const l=data.absences[ds];if(!l)return false;
+ const i=l.findIndex(a=>a.n===n);if(i<0)return false;
+ l.splice(i,1);if(!l.length)delete data.absences[ds];return true;
+}
+function dayDlg(ds){
+ const l=data.absences[ds]||[],s=shiftOf(ds);
+ return `<h3>${fmtRo(ds)} · ${s==='Z'?'Tura de zi (07–19)':'Tura de noapte (19–07)'}</h3>
+ <ul>${l.map((a,i)=>`<li>${chip(a)}<button class="danger" data-a="dayDel" data-d="${ds}" data-i="${i}">✕</button></li>`).join('')||'<li class="mut">Nimeni liber.</li>'}</ul>
+ <div class="row"><select id="d-n">${memberOpts(l.map(a=>a.n))}</select><select id="d-c">${codeOpts()}</select><button class="pri" data-a="dayAdd" data-d="${ds}">Adaugă</button></div>
+ ${data.members.length?'':'<div class="small">Adaugă mai întâi membri în fila Echipă.</div>'}
+ <div class="row"><button data-a="closeDlg">Închide</button></div>`;
+}
+function eachDay(a,b,fn){
+ if(!a||!b||a>b){toast('Alege o perioadă validă.',true);return 0}
+ let d=parse(a),end=parse(b),n=0;
+ for(let i=0;d<=end&&i<400;i++){if(fn(fmt(d)))n++;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1,12)}
+ return n;
+}
+
+/* ---------- configurare conexiune ---------- */
+function openSetup(){
+ const c=getCfg();
+ showDlg(`<h3>Conectare pentru editare</h3>
+ <p class="small">Citirea este publică. Pentru a salva modificări ai nevoie de un token GitHub. Se creează la GitHub → Settings → Developer settings → Fine-grained tokens, doar pentru acest repository, cu permisiunea <b>Contents: Read and write</b>. Tokenul rămâne doar în acest browser.</p>
+ <div class="row"><label>Cont GitHub <input id="s-o" value="${esc(c.owner)}"></label></div>
+ <div class="row"><label>Repository <input id="s-r" value="${esc(c.repo)}"></label></div>
+ <div class="row"><label>Branch <input id="s-b" value="${esc(c.branch)}" size="10"></label><label>Fișier <input id="s-p" value="${esc(c.path)}" size="12"></label></div>
+ <div class="row"><label>Token <input id="s-t" type="password" value="${esc(c.token)}" size="34" autocomplete="off"></label></div>
+ <div class="row"><button class="pri" data-a="connect">Conectează</button><button data-a="closeDlg">Anulează</button></div>`);
+}
+
+/* ---------- acțiuni ---------- */
+const A={
+ tab:e=>{view=e.dataset.k;render()},
+ prev:()=>{cm.m--;if(cm.m<0){cm.m=11;cm.y--}render()},
+ next:()=>{cm.m++;if(cm.m>11){cm.m=0;cm.y++}render()},
+ today:()=>{const n=new Date();cm={y:n.getFullYear(),m:n.getMonth()};render()},
+ closeDlg:()=>closeDlg(),
+ startEdit:async()=>{
+  const c=getCfg();
+  if(!c.token){openSetup();return}
+  const ok=await pullLatest();
+  if(!ok){openSetup();return}
+  editing=true;render();
+ },
+ exitEdit:()=>{if(dirty&&!confirm('Ai modificări nesalvate. Ieși fără să salvezi?'))return;if(dirty){dirty=false;load().then(()=>{editing=false;render()});return}editing=false;render()},
+ save:()=>save(),
+ openSetup:()=>openSetup(),
+ connect:async()=>{
+  const c={owner:$('#s-o').value.trim(),repo:$('#s-r').value.trim(),branch:$('#s-b').value.trim()||'main',path:$('#s-p').value.trim()||'data.json',token:$('#s-t').value.trim()};
+  if(!c.owner||!c.repo||!c.token){toast('Completează contul, repository-ul și tokenul.',true);return}
+  try{
+   const r=await fetch(`https://api.github.com/repos/${c.owner}/${c.repo}`,{headers:apiHdr(c)});
+   if(!r.ok)throw new Error(r.status===404?'repository negăsit sau token fără acces':'GitHub '+r.status);
+   const j=await r.json();
+   if(j.permissions&&!j.permissions.push)throw new Error('tokenul nu are drept de scriere');
+   setCfg(c);closeDlg();toast('Conectat.');
+   const ok=await pullLatest();if(ok){editing=true;render()}
+  }catch(e){toast('Conectare eșuată: '+e.message,true)}
+ },
+ disconnect:()=>{if(!confirm('Ștergi tokenul din acest browser?'))return;const c=getCfg();c.token='';setCfg(c);dirty=false;editing=false;load().then(render)},
+ openDay:e=>{if(!editing)return;dayOpen=e.dataset.d;showDlg(dayDlg(dayOpen))},
+ dayAdd:e=>{const n=$('#d-n').value,c=$('#d-c').value;if(!n)return;addAbs(e.dataset.d,n,c);markDirty();render()},
+ dayDel:e=>{const ds=e.dataset.d,l=data.absences[ds];if(!l)return;l.splice(+e.dataset.i,1);if(!l.length)delete data.absences[ds];markDirty();render()},
+ rangeAdd:()=>{
+  const n=$('#r-n').value,c=$('#r-c').value;if(!n){toast('Adaugă mai întâi membri în fila Echipă.',true);return}
+  const k=eachDay($('#r-a').value,$('#r-b').value,ds=>addAbs(ds,n,c));
+  if(k){markDirty();render();toast(`${n}: ${c} pe ${k} ture.`)}else if($('#r-a').value&&$('#r-b').value)toast('Nicio tură de lucru în perioada aleasă.',true);
+ },
+ rangeDel:()=>{
+  const n=$('#r-n').value;if(!n)return;
+  const k=eachDay($('#r-a').value,$('#r-b').value,ds=>delAbs(ds,n));
+  if(k){markDirty();render();toast(`${n}: eliminat de pe ${k} ture.`)}else toast('Nimic de eliminat în perioada aleasă.',true);
+ },
+ memAdd:()=>{const i=$('#mem-new'),n=i.value.trim();if(!n)return;if(data.members.includes(n)){toast('Numele există deja.',true);return}data.members.push(n);markDirty();render()},
+ memDel:e=>{const n=data.members[+e.dataset.i];if(!confirm(`Ștergi pe ${n}?`))return;data.members.splice(+e.dataset.i,1);data.vacations.forEach(v=>v.order=v.order.filter(x=>x!==n));markDirty();render()},
+ memRen:e=>{
+  const old=data.members[+e.dataset.i],n=(prompt('Nume nou',old)||'').trim();
+  if(!n||n===old)return;if(data.members.includes(n)){toast('Numele există deja.',true);return}
+  data.members[+e.dataset.i]=n;
+  Object.values(data.absences).forEach(l=>l.forEach(a=>{if(a.n===old)a.n=n}));
+  data.vacations.forEach(v=>v.order=v.order.map(x=>x===old?n:x));
+  markDirty();render();
+ },
+ vacNew:()=>{const n=(prompt('Numele vacanței')||'').trim();if(!n)return;data.vacations.push({id:'v'+Date.now(),name:n,periods:{},order:[]});markDirty();render()},
+ vacDel:e=>{const v=vac(e);if(!v||!confirm(`Ștergi „${v.name}”?`))return;data.vacations=data.vacations.filter(x=>x!==v);markDirty();render()},
+ vacRen:e=>{const v=vac(e);if(!v)return;const n=(prompt('Nume nou',v.name)||'').trim();if(!n)return;v.name=n;markDirty();render()},
+ vacAdd:e=>{const v=vac(e),s=document.getElementById('va-'+v.id);if(!s||!s.value)return;v.order.push(s.value);markDirty();render()},
+ vacRm:e=>{const v=vac(e);v.order.splice(+e.dataset.i,1);markDirty();render()},
+ vacUp:e=>{const v=vac(e),i=+e.dataset.i;if(i>0){[v.order[i-1],v.order[i]]=[v.order[i],v.order[i-1]];markDirty();render()}},
+ vacDown:e=>{const v=vac(e),i=+e.dataset.i;if(i<v.order.length-1){[v.order[i+1],v.order[i]]=[v.order[i],v.order[i+1]];markDirty();render()}},
+ vacRot:e=>{const v=vac(e);if(v.order.length>1){v.order.push(v.order.shift());markDirty();render()}},
+ export:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='data.json';a.click()},
+ importPick:()=>$('#imp').click()
+};
+const vac=e=>data.vacations.find(v=>v.id===e.dataset.v);
+
+const CH={
+ vacYear:t=>{vacYear=+t.value;render()},
+ vacStart:t=>{const v=data.vacations.find(x=>x.id===t.dataset.v);v.periods[vacYear]=Object.assign(v.periods[vacYear]||{},{start:t.value});markDirty();render()},
+ vacEnd:t=>{const v=data.vacations.find(x=>x.id===t.dataset.v);v.periods[vacYear]=Object.assign(v.periods[vacYear]||{},{end:t.value});markDirty();render()},
+ setTeam:t=>{data.settings.team=t.value;markDirty();render()},
+ setAnchor:t=>{if(t.value){data.settings.anchor=t.value;markDirty();render()}},
+ setThr:t=>{data.settings.threshold=Math.max(0,+t.value||0);markDirty();render()}
+};
+
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-a]');if(!t)return;
+ if(t.tagName==='A')e.preventDefault();
+ const f=A[t.dataset.a];if(f)f(t);
+});
+document.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.id==='imp'&&t.files[0]){
+  const r=new FileReader();
+  r.onload=()=>{try{data=normalize(JSON.parse(r.result));markDirty();render();toast('Importat. Apasă „Salvează în GitHub”.')}catch{toast('Fișier invalid.',true)}};
+  r.readAsText(t.files[0]);t.value='';return;
+ }
+ const f=t.dataset&&CH[t.dataset.c];if(f)f(t);
+});
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+
+load().then(()=>{
+ if(location.hash==='#edit'&&getCfg().token)A.startEdit();else render();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "settings": {
+    "team": "Tura mea",
+    "anchor": "2026-12-01",
+    "threshold": 5
+  },
+  "members": [],
+  "absences": {},
+  "vacations": [
+    { "id": "craciun", "name": "Crăciun", "periods": {}, "order": [] },
+    { "id": "revelion", "name": "Revelion", "periods": {}, "order": [] },
+    { "id": "schi", "name": "Vacanța de schi", "periods": {}, "order": [] },
+    { "id": "paste", "name": "Paște", "periods": {}, "order": [] },
+    { "id": "1mai", "name": "1 Mai", "periods": {}, "order": [] },
+    { "id": "toamna", "name": "Vacanța de toamnă", "periods": {}, "order": [] }
+  ]
+}
