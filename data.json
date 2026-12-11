@@ -20,7 +20,32 @@
     "Stan",
     "Popovici"
   ],
-  "absences": {},
+  "absences": {
+    "2026-12-12": [
+      {
+        "n": "Adochiei",
+        "c": "CP"
+      },
+      {
+        "n": "Moldoveanu",
+        "c": "cp"
+      },
+      {
+        "n": "Țițimeaua",
+        "c": "cp"
+      }
+    ],
+    "2026-12-11": [
+      {
+        "n": "Țițimeaua",
+        "c": "cp"
+      },
+      {
+        "n": "Moldoveanu",
+        "c": "cp"
+      }
+    ]
+  },
   "vacations": [
     {
       "id": "craciun",
