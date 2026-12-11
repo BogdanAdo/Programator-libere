@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Planificare tură</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2456d6">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tură">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--tx:#1d2330;--mut:#6b7385;--bd:#e2e5eb;--acc:#2456d6;
 --z:#fff6d6;--zb:#e8c64a;--n:#e3e8fb;--nb:#6a7bd1;--l:#eef0f4;--warn:#d92d20;
@@ -553,6 +562,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('submit',e=>{if(e.target.id==='lgf'){e.preventDefault();A.login()}});
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 
+if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 load().then(()=>{
  if(location.hash==='#edit'&&getCfg().token)A.startEdit();else render();
 });
