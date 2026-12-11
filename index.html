@@ -123,6 +123,57 @@ const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12
 const fmtRo=s=>{const[y,m,d]=s.split('-');return `${d}.${m}.${y}`};
 const b64=s=>{const b=new TextEncoder().encode(s);let r='';b.forEach(x=>r+=String.fromCharCode(x));return btoa(r)};
 
+/* ---------- criptare (parolă comună) ---------- */
+const PK='tura_pw_v1',ITER=600000;
+let PW='',encOn=false,locked=false,ENV=null;
+const bytesB64=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const b64Bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function deriveKey(pw,salt,iter){
+ if(!(window.crypto&&crypto.subtle))throw new Error('Browserul nu suportă criptarea (folosește https).');
+ const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function encrypt(obj,pw){
+ const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+ const key=await deriveKey(pw,salt,ITER);
+ const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(obj))));
+ return {v:2,enc:true,kdf:'PBKDF2-SHA256',iter:ITER,salt:bytesB64(salt),iv:bytesB64(iv),ct:bytesB64(ct)};
+}
+async function decrypt(env,pw){
+ const key=await deriveKey(pw,b64Bytes(env.salt),env.iter||ITER);
+ try{
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64Bytes(env.iv)},key,b64Bytes(env.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+ }catch{throw new Error('BADPW')}
+}
+function storedPw(){try{return sessionStorage.getItem(PK)||localStorage.getItem(PK)||''}catch{return ''}}
+function storePw(pw,remember){try{sessionStorage.removeItem(PK);localStorage.removeItem(PK);(remember?localStorage:sessionStorage).setItem(PK,pw)}catch{}}
+function clearPw(){try{sessionStorage.removeItem(PK);localStorage.removeItem(PK)}catch{}}
+async function parseText(text,pw){
+ const o=JSON.parse(text);
+ if(o&&o.enc){if(!pw)throw new Error('BADPW');const d=await decrypt(o,pw);encOn=true;return normalize(d)}
+ encOn=false;return normalize(o);
+}
+function showLogin(msg){
+ document.body.classList.remove('edit');
+ $('#title').textContent='Planificare tură';
+ $('#tabs').innerHTML='';$('#ebar').innerHTML='';$('#foot').innerHTML='';
+ $('#app').innerHTML=`<div class="card" style="max-width:380px;margin:30px auto"><h3>Acces protejat</h3>
+ <p class="small">Introdu parola turei pentru a vedea planificarea.</p>
+ <form id="lgf"><div class="row"><input id="lg-p" type="password" placeholder="Parola" autocomplete="current-password" style="flex:1"></div>
+ <label class="small"><input id="lg-r" type="checkbox"> Ține minte pe acest dispozitiv</label>
+ <div class="row"><button class="pri" type="submit" id="lg-b">Intră</button></div></form>
+ <div id="lg-m" class="small" style="color:var(--warn)">${esc(msg||'')}</div></div>`;
+ const i=$('#lg-p');if(i&&i.focus)i.focus();
+}
+function openPw(){
+ showDlg(`<h3>${encOn?'Schimbă parola':'Setează parola'}</h3>
+ <p class="small">Parola criptează fișierul data.json din GitHub. Toți cei din tură vor folosi aceeași parolă. Alege una lungă (minim 10 caractere); nu poate fi recuperată dacă o uiți.</p>
+ <div class="row"><input id="pw1" type="password" placeholder="Parolă nouă" autocomplete="new-password" style="flex:1"></div>
+ <div class="row"><input id="pw2" type="password" placeholder="Repetă parola" autocomplete="new-password" style="flex:1"></div>
+ <div class="row"><button class="pri" data-a="pwApply">Aplică</button><button data-a="closeDlg">Anulează</button></div>`);
+}
+
 function normalize(d){
  d.settings=Object.assign({team:'Tura mea',anchor:'2026-12-01',threshold:5},d.settings||{});
  d.members=d.members||[];d.absences=d.absences||{};
@@ -152,8 +203,18 @@ const apiBase=c=>`https://api.github.com/repos/${c.owner}/${c.repo}/contents/${e
 const apiHdr=c=>({Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json'});
 
 async function load(){
- try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;data=normalize(await r.json())}
- catch{data=normalize(structuredClone(DEFAULT))}
+ let text=null;
+ try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(r.ok)text=await r.text()}catch{}
+ let o=null;
+ try{o=text===null?null:JSON.parse(text)}catch{}
+ if(!o){data=normalize(structuredClone(DEFAULT));encOn=false;locked=false;return}
+ if(o.enc){
+  ENV=o;encOn=true;
+  const sp=PW||storedPw();
+  if(sp){try{data=normalize(await decrypt(o,sp));PW=sp;locked=false;return}catch{}}
+  PW='';locked=true;return;
+ }
+ data=normalize(o);encOn=false;locked=false;
 }
 
 async function pullLatest(){
@@ -162,21 +223,22 @@ async function pullLatest(){
  try{
   const r=await fetch(`${apiBase(c)}?ref=${encodeURIComponent(c.branch)}`,{headers:{...apiHdr(c),Accept:'application/vnd.github.raw+json'},cache:'no-store'});
   if(r.status===401||r.status===403){toast('Tokenul nu mai este valid sau nu are drepturi. Reconectează-te.',true);return false}
-  if(r.ok){data=normalize(JSON.parse(await r.text()))}
- }catch{}
+  if(r.ok){data=await parseText(await r.text(),PW)}
+ }catch(e){if(e&&e.message==='BADPW'){toast('Parola din fișier nu mai corespunde. Deconectează-te și intră cu parola nouă.',true);return false}}
  return true;
 }
 
 async function save(){
  const c=getCfg();
  if(!c.token){openSetup();return}
+ if(encOn&&!PW){openPw();return}
  const base=apiBase(c);
  setBusy(true);
  try{
   let sha;
   const g=await fetch(`${base}?ref=${encodeURIComponent(c.branch)}`,{headers:apiHdr(c),cache:'no-store'});
   if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw new Error('GitHub '+g.status);
-  const body={message:'Actualizare planificare '+new Date().toISOString().slice(0,16).replace('T',' '),content:b64(JSON.stringify(data,null,2)),branch:c.branch};
+  const body={message:'Actualizare planificare '+new Date().toISOString().slice(0,16).replace('T',' '),content:b64(JSON.stringify(encOn?await encrypt(data,PW):data,null,2)),branch:c.branch};
   if(sha)body.sha=sha;
   const p=await fetch(base,{method:'PUT',headers:{...apiHdr(c),'Content-Type':'application/json'},body:JSON.stringify(body)});
   if(!p.ok){const j=await p.json().catch(()=>({}));throw new Error('GitHub '+p.status+(j.message?': '+j.message:''))}
@@ -309,12 +371,17 @@ function renderSet(){
  <div class="card"><h3>Conexiune GitHub</h3>
   <div class="mut">${c.owner&&c.repo?esc(c.owner+'/'+c.repo)+' · '+esc(c.branch)+' · '+esc(c.path):'neconfigurat'}</div>
   <div class="row"><button data-a="openSetup">Schimbă conexiunea</button><button class="danger" data-a="disconnect">Șterge tokenul din acest browser</button></div></div>
+ <div class="card"><h3>Protecție cu parolă</h3>
+  <div class="mut">${encOn?'Activă: data.json este criptat în GitHub (AES-256). Fără parolă nu poate fi citit.':'Dezactivată: datele din GitHub pot fi citite de oricine are linkul.'}</div>
+  <div class="row"><button class="pri" data-a="openPw">${encOn?'Schimbă parola':'Setează parola'}</button>${encOn?'<button class="danger" data-a="pwOff">Dezactivează criptarea</button>':''}</div>
+  <div class="small">Modificările de aici se aplică la apăsarea „Salvează în GitHub”.</div></div>
  <div class="card"><h3>Copie de siguranță</h3>
-  <div class="row"><button data-a="export">Descarcă data.json</button><label><button data-a="importPick">Încarcă data.json</button></label><input type="file" id="imp" accept=".json,application/json" hidden></div></div>`;
+  <div class="row"><button data-a="export">Descarcă data.json (necriptat)</button><label><button data-a="importPick">Încarcă data.json</button></label><input type="file" id="imp" accept=".json,application/json" hidden></div></div>`;
 }
 
 /* ---------- render ---------- */
 function render(){
+ if(locked){showLogin();return}
  document.body.classList.toggle('edit',editing);
  $('#title').textContent=data.settings.team||'Planificare tură';
  const tabs=[['cal','Calendar'],['vac','Vacanțe']];
@@ -323,7 +390,7 @@ function render(){
  $('#tabs').innerHTML=tabs.map(([k,l])=>`<button class="tab${k===view?' on':''}" data-a="tab" data-k="${k}">${l}</button>`).join('');
  $('#ebar').innerHTML=editing?`<div class="ebar"><b>Mod editare <span id="dirtyTxt" style="font-weight:400">${dirty?'· modificări nesalvate':''}</span></b><button id="saveBtn" class="pri" data-a="save"${dirty?'':' disabled'}>Salvează în GitHub</button><button data-a="exitEdit">Ieși</button></div>`:'';
  $('#app').innerHTML=view==='cal'?renderCal():view==='vac'?renderVac():view==='team'?renderTeam():renderSet();
- $('#foot').innerHTML=editing?'':'<a href="#" data-a="startEdit">Editare</a>';
+ $('#foot').innerHTML=editing?'':'<a href="#" data-a="startEdit">Editare</a>'+(encOn?' · <a href="#" data-a="logout">Deconectare</a>':'');
  if(dayOpen)showDlg(dayDlg(dayOpen));
 }
 
@@ -430,6 +497,22 @@ const A={
  rotUp:e=>{const i=+e.dataset.i,o=data.rotation.order;if(i>0)rotKeep(()=>{[o[i-1],o[i]]=[o[i],o[i-1]]})},
  rotDown:e=>{const i=+e.dataset.i,o=data.rotation.order;if(i<o.length-1)rotKeep(()=>{[o[i+1],o[i]]=[o[i],o[i+1]]})},
  rotAuto:()=>{delete data.rotation.overrides[vacYear];markDirty();render()},
+ login:async()=>{
+  const pw=($('#lg-p')||{}).value||'';if(!pw)return;
+  const b=$('#lg-b');if(b){b.disabled=true;b.textContent='Se verifică…'}
+  try{data=normalize(await decrypt(ENV,pw));PW=pw;locked=false;storePw(pw,($('#lg-r')||{}).checked);render()}
+  catch(e){showLogin(e.message==='BADPW'?'Parolă greșită.':e.message)}
+ },
+ logout:()=>{clearPw();PW='';location.reload()},
+ openPw:()=>openPw(),
+ pwApply:()=>{
+  const a=$('#pw1').value,b=$('#pw2').value;
+  if(a.length<10){toast('Parola trebuie să aibă cel puțin 10 caractere.',true);return}
+  if(a!==b){toast('Parolele nu coincid.',true);return}
+  PW=a;encOn=true;storePw(a,!!(function(){try{return localStorage.getItem(PK)}catch{return 0}})());
+  closeDlg();markDirty();render();toast('Parola va fi aplicată la „Salvează în GitHub”.');
+ },
+ pwOff:()=>{if(!confirm('Datele vor deveni vizibile pentru oricine are linkul. Continui?'))return;encOn=false;PW='';clearPw();markDirty();render()},
  export:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='data.json';a.click()},
  importPick:()=>$('#imp').click()
 };
@@ -467,6 +550,7 @@ document.addEventListener('change',e=>{
  }
  const f=t.dataset&&CH[t.dataset.c];if(f)f(t);
 });
+document.addEventListener('submit',e=>{if(e.target.id==='lgf'){e.preventDefault();A.login()}});
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 
 load().then(()=>{
