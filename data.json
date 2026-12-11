@@ -2,69 +2,52 @@
   "version": 1,
   "settings": {
     "team": "Tura mea",
-    "anchor": "2026-12-03",
+    "anchor": "2026-12-01",
     "threshold": 5
   },
-  "members": [
-    "Adochiei",
-    "Hanu",
-    "Abibula",
-    "Ristoae"
-  ],
-  "absences": {
-    "2026-12-11": [
-      {
-        "n": "Adochiei",
-        "c": "CP"
-      }
-    ]
-  },
+  "members": [],
+  "absences": {},
   "vacations": [
     {
       "id": "craciun",
       "name": "Crăciun",
-      "periods": {
-        "2026": {
-          "start": "2026-12-19",
-          "end": "2026-12-29"
-        }
-      },
-      "order": [
-        "Hanu",
-        "Abibula",
-        "Adochiei",
-        "Ristoae"
-      ]
+      "periods": {},
+      "slots": 5
     },
     {
       "id": "revelion",
       "name": "Revelion",
       "periods": {},
-      "order": []
+      "slots": 5
     },
     {
       "id": "schi",
       "name": "Vacanța de schi",
       "periods": {},
-      "order": []
+      "slots": 5
     },
     {
       "id": "paste",
       "name": "Paște",
       "periods": {},
-      "order": []
+      "slots": 5
     },
     {
       "id": "1mai",
       "name": "1 Mai",
       "periods": {},
-      "order": []
+      "slots": 5
     },
     {
       "id": "toamna",
       "name": "Vacanța de toamnă",
       "periods": {},
-      "order": []
+      "slots": 5
     }
-  ]
+  ],
+  "rotation": {
+    "order": [],
+    "baseYear": 2026,
+    "overrides": {}
+  }
 }

@@ -102,12 +102,13 @@ const CL={CO:'co',CP:'cpx',CM:'cm',ZLP:'zlp',cp:'cps'};
 const MONTHS=['Ianuarie','Februarie','Martie','Aprilie','Mai','Iunie','Iulie','August','Septembrie','Octombrie','Noiembrie','Decembrie'];
 const WD=['duminică','luni','marți','miercuri','joi','vineri','sâmbătă'];
 const DEFAULT={version:1,settings:{team:'Tura mea',anchor:'2026-12-01',threshold:5},members:[],absences:{},vacations:[
- {id:'craciun',name:'Crăciun',periods:{},order:[]},
- {id:'revelion',name:'Revelion',periods:{},order:[]},
- {id:'schi',name:'Vacanța de schi',periods:{},order:[]},
- {id:'paste',name:'Paște',periods:{},order:[]},
- {id:'1mai',name:'1 Mai',periods:{},order:[]},
- {id:'toamna',name:'Vacanța de toamnă',periods:{},order:[]}]};
+ {id:'craciun',name:'Crăciun',periods:{},slots:5},
+ {id:'revelion',name:'Revelion',periods:{},slots:5},
+ {id:'schi',name:'Vacanța de schi',periods:{},slots:5},
+ {id:'paste',name:'Paște',periods:{},slots:5},
+ {id:'1mai',name:'1 Mai',periods:{},slots:5},
+ {id:'toamna',name:'Vacanța de toamnă',periods:{},slots:5}],
+ rotation:{order:[],baseYear:new Date().getFullYear(),overrides:{}}};
 
 let data=null,editing=false,dirty=false,view='cal',dayOpen=null;
 const now=new Date();
@@ -126,7 +127,9 @@ function normalize(d){
  d.settings=Object.assign({team:'Tura mea',anchor:'2026-12-01',threshold:5},d.settings||{});
  d.members=d.members||[];d.absences=d.absences||{};
  d.vacations=d.vacations||structuredClone(DEFAULT.vacations);
- d.vacations.forEach(v=>{v.periods=v.periods||{};v.order=v.order||[]});
+ d.vacations.forEach(v=>{v.periods=v.periods||{};v.slots=Math.max(0,parseInt(v.slots??5)||0);delete v.order});
+ d.rotation=Object.assign({order:[],baseYear:new Date().getFullYear(),overrides:{}},d.rotation||{});
+ d.rotation.order=d.rotation.order||[];d.rotation.overrides=d.rotation.overrides||{};
  return d;
 }
 function shiftOf(ds){
@@ -243,17 +246,47 @@ function renderCal(){
 }
 
 /* ---------- Vacanțe ---------- */
-function renderVac(){
- const yrs=[];for(let y=now.getFullYear()-1;y<=now.getFullYear()+3;y++)yrs.push(y);
- let html=`<div class="bar"><h2>Vacanțe și priorități</h2><label>An <select data-c="vacYear">${yrs.map(y=>`<option${y===vacYear?' selected':''}>${y}</option>`).join('')}</select></label>${editing?'<button data-a="vacNew">+ Vacanță</button>':''}</div>`;
+const mod=(a,n)=>((a%n)+n)%n;
+function takenOf(v){return Math.min(v.slots,data.rotation.order.length)}
+function totalYear(){return data.vacations.reduce((t,v)=>t+takenOf(v),0)}
+function startIdx(Y,depth=0){
+ const r=data.rotation,n=r.order.length;
+ if(!n)return 0;
+ if(r.overrides[Y]!==undefined)return mod(r.overrides[Y],n);
+ if(depth>40||Y===r.baseYear)return 0;
+ if(Y>r.baseYear)return mod(startIdx(Y-1,depth+1)+totalYear(),n);
+ return mod(startIdx(Y+1,depth+1)-totalYear(),n);
+}
+function assign(Y){
+ const o=data.rotation.order,n=o.length,res={};
+ let idx=startIdx(Y);
  data.vacations.forEach(v=>{
+  const k=takenOf(v),l=[];
+  for(let i=0;i<k;i++)l.push(o[(idx+i)%n]);
+  idx+=k;res[v.id]=l;
+ });
+ return res;
+}
+function renderVac(){
+ const yrs=[];for(let y=now.getFullYear()-1;y<=now.getFullYear()+4;y++)yrs.push(y);
+ const o=data.rotation.order,n=o.length,st=startIdx(vacYear),as=assign(vacYear);
+ const auto=data.rotation.overrides[vacYear]===undefined;
+ let html=`<div class="bar"><h2>Vacanțe și priorități</h2><label>An <select data-c="vacYear">${yrs.map(y=>`<option${y===vacYear?' selected':''}>${y}</option>`).join('')}</select></label>${editing?'<button data-a="vacNew">+ Vacanță</button>':''}</div>`;
+
+ const list=o.map((nm,i)=>`<li class="${i===st?'first':''}">${esc(nm)}${i===st?`<span class="tag">începe în ${vacYear}</span>`:''}${editing?` <button data-a="rotUp" data-i="${i}">↑</button><button data-a="rotDown" data-i="${i}">↓</button><button class="danger" data-a="rotRm" data-i="${i}">✕</button>`:''}</li>`).join('')||'<li class="mut">Lista este goală.</li>';
+ const startSel=editing&&n?`<div class="row"><label>Primul la rând în ${vacYear} <select data-c="rotStart">${o.map((nm,i)=>`<option value="${i}"${i===st?' selected':''}>${esc(nm)}</option>`).join('')}</select></label>${auto?'<span class="small">(calculat automat din anul anterior)</span>':'<button data-a="rotAuto">Revino la automat</button>'}</div>`:'';
+ const add=editing?`<div class="row"><select id="rot-add">${memberOpts(o)}</select><button data-a="rotAdd">Adaugă în listă</button></div>`:'';
+ html+=`<section class="card"><h3>Lista de rotație</h3><div class="small">Se împart pe rând, în ordinea vacanțelor de mai jos: primii din listă la prima vacanță, următorii la a doua ș.a.m.d. Când lista se termină, se reia de la capăt. Anul următor continuă de unde s-a oprit anul acesta.</div><ol class="ord">${list}</ol>${startSel}${add}</section>`;
+
+ data.vacations.forEach((v,vi)=>{
   const p=v.periods[vacYear]||{};
-  const per=editing?`<div class="row"><label>De la <input type="date" data-c="vacStart" data-v="${esc(v.id)}" value="${esc(p.start||'')}"></label><label>până la <input type="date" data-c="vacEnd" data-v="${esc(v.id)}" value="${esc(p.end||'')}"></label></div>`
-   :`<div class="mut">${p.start&&p.end?fmtRo(p.start)+' – '+fmtRo(p.end):'Perioadă nestabilită pentru '+vacYear}</div>`;
-  const ord=v.order.map((n,i)=>`<li class="${i===0?'first':''}">${esc(n)}${i===0?'<span class="tag">la rând</span>':''}${editing?` <button data-a="vacUp" data-v="${esc(v.id)}" data-i="${i}">↑</button><button data-a="vacDown" data-v="${esc(v.id)}" data-i="${i}">↓</button><button class="danger" data-a="vacRm" data-v="${esc(v.id)}" data-i="${i}">✕</button>`:''}</li>`).join('')||'<li class="mut">Listă goală</li>';
-  const ed=editing?`<div class="row"><select id="va-${esc(v.id)}">${memberOpts(v.order)}</select><button data-a="vacAdd" data-v="${esc(v.id)}">Adaugă în listă</button></div>
-   <div class="row"><button data-a="vacRot" data-v="${esc(v.id)}">Primul trece la coadă</button><button data-a="vacRen" data-v="${esc(v.id)}">Redenumește</button><button class="danger" data-a="vacDel" data-v="${esc(v.id)}">Șterge vacanța</button></div>`:'';
-  html+=`<section class="card"><h3>${esc(v.name)}</h3>${per}<ol class="ord">${ord}</ol>${ed}</section>`;
+  const per=editing?`<div class="row"><label>De la <input type="date" data-c="vacStart" data-v="${esc(v.id)}" value="${esc(p.start||'')}"></label><label>până la <input type="date" data-c="vacEnd" data-v="${esc(v.id)}" value="${esc(p.end||'')}"></label><label>Locuri <input type="number" min="0" data-c="vacSlots" data-v="${esc(v.id)}" value="${v.slots}" style="width:64px"></label></div>`
+   :`<div class="mut">${p.start&&p.end?fmtRo(p.start)+' – '+fmtRo(p.end):'Perioadă nestabilită pentru '+vacYear} · ${v.slots} locuri</div>`;
+  const names=as[v.id]||[];
+  const warn=n&&v.slots>n?`<div class="small">Lista are doar ${n} persoane, deci sunt atribuite ${n}, nu ${v.slots}.</div>`:'';
+  const ord=names.map(x=>`<li>${esc(x)}</li>`).join('')||`<li class="mut">${n?'Niciun loc setat.':'Adaugă persoane în lista de rotație.'}</li>`;
+  const ed=editing?`<div class="row"><button data-a="vacMvUp" data-v="${esc(v.id)}"${vi===0?' disabled':''}>↑ Mută mai sus</button><button data-a="vacMvDn" data-v="${esc(v.id)}"${vi===data.vacations.length-1?' disabled':''}>↓ Mută mai jos</button><button data-a="vacRen" data-v="${esc(v.id)}">Redenumește</button><button class="danger" data-a="vacDel" data-v="${esc(v.id)}">Șterge</button></div>`:'';
+  html+=`<section class="card"><h3>${vi+1}. ${esc(v.name)}</h3>${per}${warn}<ol class="ord">${ord}</ol>${ed}</section>`;
  });
  return html;
 }
@@ -263,7 +296,7 @@ function renderTeam(){
  return `<div class="bar"><h2>Echipa</h2></div><div class="card">
  ${data.members.length?data.members.map((n,i)=>`<div class="row"><span style="min-width:180px">${esc(n)}</span><button data-a="memRen" data-i="${i}">Redenumește</button><button class="danger" data-a="memDel" data-i="${i}">Șterge</button></div>`).join(''):'<p class="mut">Nu există membri. Adaugă primul nume mai jos.</p>'}
  <div class="row"><input id="mem-new" placeholder="Nume prenume" size="26"><button class="pri" data-a="memAdd">Adaugă</button></div>
- <div class="small">La ștergere, istoricul absențelor din calendar rămâne; persoana dispare din listele de vacanțe.</div></div>`;
+ <div class="small">La ștergere, istoricul absențelor din calendar rămâne; persoana dispare din lista de rotație.</div></div>`;
 }
 function renderSet(){
  const c=getCfg(),s=data.settings;
@@ -378,30 +411,41 @@ const A={
   if(k){markDirty();render();toast(`${n}: eliminat de pe ${k} ture.`)}else toast('Nimic de eliminat în perioada aleasă.',true);
  },
  memAdd:()=>{const i=$('#mem-new'),n=i.value.trim();if(!n)return;if(data.members.includes(n)){toast('Numele există deja.',true);return}data.members.push(n);markDirty();render()},
- memDel:e=>{const n=data.members[+e.dataset.i];if(!confirm(`Ștergi pe ${n}?`))return;data.members.splice(+e.dataset.i,1);data.vacations.forEach(v=>v.order=v.order.filter(x=>x!==n));markDirty();render()},
+ memDel:e=>{const n=data.members[+e.dataset.i];if(!confirm(`Ștergi pe ${n}?`))return;data.members.splice(+e.dataset.i,1);data.rotation.order=data.rotation.order.filter(x=>x!==n);markDirty();render()},
  memRen:e=>{
   const old=data.members[+e.dataset.i],n=(prompt('Nume nou',old)||'').trim();
   if(!n||n===old)return;if(data.members.includes(n)){toast('Numele există deja.',true);return}
   data.members[+e.dataset.i]=n;
   Object.values(data.absences).forEach(l=>l.forEach(a=>{if(a.n===old)a.n=n}));
-  data.vacations.forEach(v=>v.order=v.order.map(x=>x===old?n:x));
+  data.rotation.order=data.rotation.order.map(x=>x===old?n:x);
   markDirty();render();
  },
- vacNew:()=>{const n=(prompt('Numele vacanței')||'').trim();if(!n)return;data.vacations.push({id:'v'+Date.now(),name:n,periods:{},order:[]});markDirty();render()},
+ vacNew:()=>{const n=(prompt('Numele vacanței')||'').trim();if(!n)return;data.vacations.push({id:'v'+Date.now(),name:n,periods:{},slots:5});markDirty();render()},
  vacDel:e=>{const v=vac(e);if(!v||!confirm(`Ștergi „${v.name}”?`))return;data.vacations=data.vacations.filter(x=>x!==v);markDirty();render()},
  vacRen:e=>{const v=vac(e);if(!v)return;const n=(prompt('Nume nou',v.name)||'').trim();if(!n)return;v.name=n;markDirty();render()},
- vacAdd:e=>{const v=vac(e),s=document.getElementById('va-'+v.id);if(!s||!s.value)return;v.order.push(s.value);markDirty();render()},
- vacRm:e=>{const v=vac(e);v.order.splice(+e.dataset.i,1);markDirty();render()},
- vacUp:e=>{const v=vac(e),i=+e.dataset.i;if(i>0){[v.order[i-1],v.order[i]]=[v.order[i],v.order[i-1]];markDirty();render()}},
- vacDown:e=>{const v=vac(e),i=+e.dataset.i;if(i<v.order.length-1){[v.order[i+1],v.order[i]]=[v.order[i],v.order[i+1]];markDirty();render()}},
- vacRot:e=>{const v=vac(e);if(v.order.length>1){v.order.push(v.order.shift());markDirty();render()}},
+ vacMvUp:e=>{const i=data.vacations.indexOf(vac(e));if(i>0){const L=data.vacations;[L[i-1],L[i]]=[L[i],L[i-1]];markDirty();render()}},
+ vacMvDn:e=>{const i=data.vacations.indexOf(vac(e)),L=data.vacations;if(i>=0&&i<L.length-1){[L[i+1],L[i]]=[L[i],L[i+1]];markDirty();render()}},
+ rotAdd:()=>{const s=$('#rot-add');if(!s||!s.value)return;data.rotation.order.push(s.value);markDirty();render()},
+ rotRm:e=>{rotKeep(()=>data.rotation.order.splice(+e.dataset.i,1))},
+ rotUp:e=>{const i=+e.dataset.i,o=data.rotation.order;if(i>0)rotKeep(()=>{[o[i-1],o[i]]=[o[i],o[i-1]]})},
+ rotDown:e=>{const i=+e.dataset.i,o=data.rotation.order;if(i<o.length-1)rotKeep(()=>{[o[i+1],o[i]]=[o[i],o[i+1]]})},
+ rotAuto:()=>{delete data.rotation.overrides[vacYear];markDirty();render()},
  export:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='data.json';a.click()},
  importPick:()=>$('#imp').click()
 };
 const vac=e=>data.vacations.find(v=>v.id===e.dataset.v);
+function rotKeep(fn){
+ const r=data.rotation,Y=vacYear,first=r.order[startIdx(Y)];
+ fn();
+ const n=r.order.length;
+ if(n){const i=r.order.indexOf(first);r.overrides[Y]=i>=0?i:0}
+ markDirty();render();
+}
 
 const CH={
  vacYear:t=>{vacYear=+t.value;render()},
+ rotStart:t=>{data.rotation.overrides[vacYear]=+t.value;markDirty();render()},
+ vacSlots:t=>{const v=data.vacations.find(x=>x.id===t.dataset.v);v.slots=Math.max(0,parseInt(t.value)||0);markDirty();render()},
  vacStart:t=>{const v=data.vacations.find(x=>x.id===t.dataset.v);v.periods[vacYear]=Object.assign(v.periods[vacYear]||{},{start:t.value});markDirty();render()},
  vacEnd:t=>{const v=data.vacations.find(x=>x.id===t.dataset.v);v.periods[vacYear]=Object.assign(v.periods[vacYear]||{},{end:t.value});markDirty();render()},
  setTeam:t=>{data.settings.team=t.value;markDirty();render()},
