@@ -50,7 +50,9 @@ input,select{background:var(--card);border:1px solid var(--bd);border-radius:8px
 .cell.N{background:var(--n);border-color:var(--nb)}
 .cell.L{opacity:.55;min-height:50px}
 .cell.empty{background:none;border:none}
-.cell.today{outline:2px solid var(--acc)}
+.cell.today{opacity:1;background:color-mix(in srgb,var(--acc) 10%,var(--card));outline:3px solid var(--acc);outline-offset:1px;box-shadow:0 0 0 6px color-mix(in srgb,var(--acc) 22%,transparent);position:relative;z-index:1}
+.tdn{background:var(--acc);color:#fff;border-radius:999px;padding:0 8px;display:inline-block}
+.tdb{font-size:10px;font-weight:800;color:var(--acc);letter-spacing:.06em}
 .cell.warn{border-color:var(--warn);box-shadow:inset 0 0 0 2px var(--warn)}
 .edit .cell.Z,.edit .cell.N{cursor:pointer}
 .dnum{font-weight:700;font-size:14px}
@@ -291,7 +293,7 @@ function renderCal(){
    body=list.map(chip).join('')+(list.length?`<div class="cnt ${over?'bad':''}">${over?'⚠ ':''}${list.length} liberi</div>`:'');
   }
   cells+=`<div class="cell ${s}${over?' warn':''}${ds===today?' today':''}"${editing&&s!=='L'?` data-a="openDay" data-d="${ds}"`:''}>
-   <div><span class="dnum">${d}</span> <span class="wd">${WD[new Date(y,m,d).getDay()]}</span> <span class="sh">${shiftLabel(s)}</span></div>${vacTags(ds)}${body}</div>`;
+   <div><span class="dnum${ds===today?' tdn':''}">${d}</span>${ds===today?' <span class="tdb">AZI</span>':''} <span class="wd">${WD[new Date(y,m,d).getDay()]}</span> <span class="sh">${shiftLabel(s)}</span></div>${vacTags(ds)}${body}</div>`;
  }
  const dows=['L','Ma','Mi','J','V','S','D'].map(x=>`<div class="dow">${x}</div>`).join('');
  const alert=warns.length?`<div class="alert">⚠ Peste ${thr} persoane libere în ${warns.length===1?'ziua':'zilele'}: ${warns.map(fmtRo).join(', ')}</div>`:'';
@@ -401,7 +403,9 @@ function render(){
  $('#app').innerHTML=view==='cal'?renderCal():view==='vac'?renderVac():view==='team'?renderTeam():renderSet();
  $('#foot').innerHTML=editing?'':'<a href="#" data-a="startEdit">Editare</a>'+(encOn?' · <a href="#" data-a="logout">Deconectare</a>':'');
  if(dayOpen)showDlg(dayDlg(dayOpen));
+ if(view==='cal'){const t=document.querySelector('.cell.today');if(t&&t.scrollIntoView&&window.matchMedia&&matchMedia('(max-width:720px)').matches&&!didScroll){didScroll=true;t.scrollIntoView({block:'center'})}}
 }
+let didScroll=false;
 
 /* ---------- absențe ---------- */
 function addAbs(ds,n,c){
