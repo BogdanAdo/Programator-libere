@@ -68,13 +68,7 @@
     },
     {
       "id": "paste",
-      "name": "Paște",
-      "periods": {},
-      "slots": 5
-    },
-    {
-      "id": "1mai",
-      "name": "1 Mai",
+      "name": "Paște/1Mai",
       "periods": {},
       "slots": 5
     },
