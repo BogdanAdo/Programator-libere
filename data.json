@@ -25,19 +25,45 @@
     {
       "id": "craciun",
       "name": "Crăciun",
-      "periods": {},
+      "periods": {
+        "2026": {
+          "start": "2026-12-19",
+          "end": "2026-12-25"
+        }
+      },
       "slots": 5
     },
     {
       "id": "revelion",
       "name": "Revelion",
-      "periods": {},
+      "periods": {
+        "2026": {
+          "start": "2026-12-27",
+          "end": "2027-01-02"
+        }
+      },
       "slots": 5
     },
     {
       "id": "schi",
       "name": "Vacanța de schi",
-      "periods": {},
+      "periods": {
+        "2026": {
+          "start": "2027-02-21",
+          "end": "2027-02-23"
+        }
+      },
+      "slots": 5
+    },
+    {
+      "id": "v1797016116990",
+      "name": "Vacanța schi 2",
+      "periods": {
+        "2026": {
+          "start": "2027-02-25",
+          "end": "2027-02-27"
+        }
+      },
       "slots": 5
     },
     {
@@ -60,8 +86,24 @@
     }
   ],
   "rotation": {
-    "order": [],
+    "order": [
+      "Banciu",
+      "Sava",
+      "Voicu",
+      "Abibula",
+      "Ristoae",
+      "Hanu",
+      "Țițimeaua",
+      "Adochiei",
+      "Stefan",
+      "Niculae",
+      "Moldoveanu",
+      "Stan",
+      "Popovici"
+    ],
     "baseYear": 2026,
-    "overrides": {}
+    "overrides": {
+      "2026": 0
+    }
   }
 }
