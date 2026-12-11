@@ -44,6 +44,94 @@
         "n": "Moldoveanu",
         "c": "cp"
       }
+    ],
+    "2026-12-15": [
+      {
+        "n": "Ristoae",
+        "c": "CP"
+      }
+    ],
+    "2026-12-16": [
+      {
+        "n": "Ristoae",
+        "c": "CP"
+      }
+    ],
+    "2026-12-19": [
+      {
+        "n": "Stefan",
+        "c": "CO"
+      },
+      {
+        "n": "Sava",
+        "c": "CO"
+      },
+      {
+        "n": "Banciu",
+        "c": "cp"
+      },
+      {
+        "n": "Abibula",
+        "c": "cp"
+      }
+    ],
+    "2026-12-20": [
+      {
+        "n": "Stefan",
+        "c": "CO"
+      },
+      {
+        "n": "Sava",
+        "c": "CO"
+      },
+      {
+        "n": "Banciu",
+        "c": "cp"
+      },
+      {
+        "n": "Abibula",
+        "c": "cp"
+      }
+    ],
+    "2026-12-23": [
+      {
+        "n": "Abibula",
+        "c": "CO"
+      },
+      {
+        "n": "Stefan",
+        "c": "CO"
+      },
+      {
+        "n": "Banciu",
+        "c": "CO"
+      },
+      {
+        "n": "Sava",
+        "c": "CP"
+      }
+    ],
+    "2026-12-24": [
+      {
+        "n": "Niculae",
+        "c": "CP"
+      },
+      {
+        "n": "Abibula",
+        "c": "CO"
+      },
+      {
+        "n": "Stefan",
+        "c": "CO"
+      },
+      {
+        "n": "Banciu",
+        "c": "CO"
+      },
+      {
+        "n": "Sava",
+        "c": "CP"
+      }
     ]
   },
   "vacations": [
