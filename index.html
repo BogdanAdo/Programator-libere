@@ -48,7 +48,6 @@ input,select{background:var(--card);border:1px solid var(--bd);border-radius:8px
 .cell{background:var(--l);border:1px solid var(--bd);border-radius:10px;padding:6px;min-height:96px;font-size:12px;overflow:hidden}
 .cell.Z{background:var(--z);border-color:var(--zb)}
 .cell.N{background:var(--n);border-color:var(--nb)}
-.cell.L{opacity:.55;min-height:50px}
 .cell.empty{background:none;border:none}
 .cell.today{opacity:1;background:color-mix(in srgb,var(--acc) 10%,var(--card));outline:3px solid var(--acc);outline-offset:1px;box-shadow:0 0 0 6px color-mix(in srgb,var(--acc) 22%,transparent);position:relative;z-index:1}
 .tdn{background:var(--acc);color:#fff;border-radius:999px;padding:0 8px;display:inline-block}
@@ -199,7 +198,7 @@ function shiftOf(ds){
  const k=((diff%4)+4)%4;
  return k===0?'Z':k===1?'N':'L';
 }
-const shiftLabel=s=>s==='Z'?'Zi 07–19':s==='N'?'Noapte 19–07':'liber';
+const shiftLabel=s=>s==='Z'?'Zi 07–19':s==='N'?'Noapte 19–07':'';
 
 /* ---------- config GitHub ---------- */
 function guessCfg(){
@@ -298,7 +297,7 @@ function renderCal(){
  const dows=['L','Ma','Mi','J','V','S','D'].map(x=>`<div class="dow">${x}</div>`).join('');
  const alert=warns.length?`<div class="alert">⚠ Peste ${thr} persoane libere în ${warns.length===1?'ziua':'zilele'}: ${warns.map(fmtRo).join(', ')}</div>`:'';
 
- const legend=`<div class="legend"><span><i class="sw" style="background:var(--z)"></i>Tura de zi 07–19</span><span><i class="sw" style="background:var(--n)"></i>Tura de noapte 19–07</span><span><i class="sw" style="background:var(--l)"></i>Liber</span>${Object.entries(CODES).map(([k,v])=>`<span><span class="chip ${CL[k]}">${k}</span>${v}</span>`).join('')}</div>`;
+ const legend=`<div class="legend"><span><i class="sw" style="background:var(--z)"></i>Tura de zi 07–19</span><span><i class="sw" style="background:var(--n)"></i>Tura de noapte 19–07</span>${Object.entries(CODES).map(([k,v])=>`<span><span class="chip ${CL[k]}">${k}</span>${v}</span>`).join('')}</div>`;
 
  const counts={};
  Object.entries(data.absences).forEach(([ds,l])=>{
