@@ -490,7 +490,7 @@ function render(){
  $('#app').innerHTML=view==='cal'?renderCal():view==='vac'?renderVac():view==='team'?renderTeam():renderSet();
  $('#foot').innerHTML=editing?'':'<a href="#" data-a="startEdit">Editare</a>'+(encOn?' · <a href="#" data-a="logout">Deconectare</a>':'');
  if(dayOpen)showDlg(dayDlg(dayOpen));
- if(view==='cal'){const t=document.querySelector('.cell.cur');if(t&&t.scrollIntoView&&window.matchMedia&&matchMedia('(max-width:720px)').matches&&!didScroll){didScroll=true;t.scrollIntoView({block:'center'})}}
+ if(view==='cal'){const t=document.querySelector('.cell.cur');if(t&&t.scrollIntoView&&!didScroll){didScroll=true;t.scrollIntoView({block:'center',inline:'center'})}}
 }
 let didScroll=false;
 
@@ -539,7 +539,7 @@ const A={
  tab:e=>{view=e.dataset.k;render()},
  prev:()=>{cm.m--;if(cm.m<0){cm.m=11;cm.y--}render()},
  next:()=>{cm.m++;if(cm.m>11){cm.m=0;cm.y++}render()},
- today:()=>{const n=new Date();cm={y:n.getFullYear(),m:n.getMonth()};render()},
+ today:()=>{const n=new Date();cm={y:n.getFullYear(),m:n.getMonth()};didScroll=false;render()},
  closeDlg:()=>closeDlg(),
  startEdit:async()=>{
   const c=getCfg();
