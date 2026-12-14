@@ -50,7 +50,9 @@ input,select{background:var(--card);border:1px solid var(--bd);border-radius:8px
 .cell.Z{background:var(--z);border-color:var(--zb)}
 .cell.N{background:var(--n);border-color:var(--nb)}
 .cell.empty{background:none;border:none}
-.cell.today{opacity:1;background:color-mix(in srgb,var(--acc) 10%,var(--card));outline:3px solid var(--acc);outline-offset:1px;box-shadow:0 0 0 6px color-mix(in srgb,var(--acc) 22%,transparent);position:relative;z-index:1}
+.cell.cur{outline:3px solid var(--acc);outline-offset:1px;box-shadow:0 0 0 6px color-mix(in srgb,var(--acc) 22%,transparent);position:relative;z-index:1}
+.cell.cur.warn{box-shadow:inset 0 0 0 2px var(--warn),0 0 0 6px color-mix(in srgb,var(--acc) 22%,transparent)}
+.curb{font-size:10px;font-weight:800;color:#fff;background:var(--acc);border-radius:999px;padding:1px 7px;letter-spacing:.04em;white-space:nowrap}
 .tdn{background:var(--acc);color:#fff;border-radius:999px;padding:0 8px;display:inline-block}
 .tdb{font-size:10px;font-weight:800;color:var(--acc);letter-spacing:.06em}
 .cell.warn{border-color:var(--warn);box-shadow:inset 0 0 0 2px var(--warn)}
@@ -353,10 +355,23 @@ function vacTags(ds){
 }
 
 /* ---------- Calendar ---------- */
+function curShift(){
+ const n=new Date();
+ for(let o=-1;o<=8;o++){
+  const d=new Date(n.getFullYear(),n.getMonth(),n.getDate()+o,12),ds=fmt(d),sh=shiftOf(ds);
+  if(sh==='L')continue;
+  const y=d.getFullYear(),m=d.getMonth(),dd=d.getDate();
+  const start=sh==='Z'?new Date(y,m,dd,7):new Date(y,m,dd,19);
+  const end=sh==='Z'?new Date(y,m,dd,19):new Date(y,m,dd+1,7);
+  if(n<end)return {ds,active:n>=start};
+ }
+ return {ds:null,active:false};
+}
+let lastCur='';
 function renderCal(){
  const {y,m}=cm;
  const lead=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate();
- const thr=+data.settings.threshold,today=fmt(new Date());
+ const thr=+data.settings.threshold,today=fmt(new Date()),cur=curShift();lastCur=cur.ds+'|'+cur.active;
  let cells='',warns=[];
  for(let i=0;i<lead;i++)cells+='<div class="cell empty"></div>';
  for(let d=1;d<=dim;d++){
@@ -367,8 +382,8 @@ function renderCal(){
   if(s!=='L'){
    body=list.map(chip).join('')+(list.length?`<div class="cnt ${over?'bad':''}">${over?'⚠ ':''}${list.length} liberi</div>`:'');
   }
-  cells+=`<div class="cell ${s}${over?' warn':''}${ds===today?' today':''}"${editing&&s!=='L'?` data-a="openDay" data-d="${ds}"`:''}>
-   <div><span class="dnum${ds===today?' tdn':''}">${d}</span>${ds===today?' <span class="tdb">AZI</span>':''} <span class="wd">${WD[new Date(y,m,d).getDay()]}</span> <span class="sh">${shiftLabel(s)}</span></div>${vacTags(ds)}${body}</div>`;
+  cells+=`<div class="cell ${s}${over?' warn':''}${ds===today?' today':''}${ds===cur.ds?' cur':''}"${editing&&s!=='L'?` data-a="openDay" data-d="${ds}"`:''}>
+   <div><span class="dnum${ds===today?' tdn':''}">${d}</span>${ds===today?' <span class="tdb">AZI</span>':''}${ds===cur.ds?` <span class="curb">${cur.active?'ACUM':'URMEAZĂ'}</span>`:''} <span class="wd">${WD[new Date(y,m,d).getDay()]}</span> <span class="sh">${shiftLabel(s)}</span></div>${vacTags(ds)}${body}</div>`;
  }
  const dows=['L','Ma','Mi','J','V','S','D'].map(x=>`<div class="dow">${x}</div>`).join('');
  const alert=warns.length?`<div class="alert">⚠ Peste ${thr} persoane libere în ${warns.length===1?'ziua':'zilele'}: ${warns.map(fmtRo).join(', ')}</div>`:'';
@@ -475,7 +490,7 @@ function render(){
  $('#app').innerHTML=view==='cal'?renderCal():view==='vac'?renderVac():view==='team'?renderTeam():renderSet();
  $('#foot').innerHTML=editing?'':'<a href="#" data-a="startEdit">Editare</a>'+(encOn?' · <a href="#" data-a="logout">Deconectare</a>':'');
  if(dayOpen)showDlg(dayDlg(dayOpen));
- if(view==='cal'){const t=document.querySelector('.cell.today');if(t&&t.scrollIntoView&&window.matchMedia&&matchMedia('(max-width:720px)').matches&&!didScroll){didScroll=true;t.scrollIntoView({block:'center'})}}
+ if(view==='cal'){const t=document.querySelector('.cell.cur');if(t&&t.scrollIntoView&&window.matchMedia&&matchMedia('(max-width:720px)').matches&&!didScroll){didScroll=true;t.scrollIntoView({block:'center'})}}
 }
 let didScroll=false;
 
@@ -658,6 +673,14 @@ document.addEventListener('submit',e=>{if(e.target.id==='lgf'){e.preventDefault(
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 
 if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+function tick(){
+ if(locked||!data||editing||view!=='cal')return;
+ const d=$('#dlg');if(d&&d.open)return;
+ const c=curShift();
+ if(c.ds+'|'+c.active!==lastCur)render();
+}
+setInterval(tick,30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 load().then(()=>{
  if(location.hash==='#edit'&&getCfg().token)A.startEdit();else render();
 });
