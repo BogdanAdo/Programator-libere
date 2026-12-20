@@ -53,6 +53,12 @@ input,select{background:var(--card);border:1px solid var(--bd);border-radius:8px
 .cell.cur{outline:3px solid var(--acc);outline-offset:1px;box-shadow:0 0 0 6px color-mix(in srgb,var(--acc) 22%,transparent);position:relative;z-index:1}
 .cell.cur.warn{box-shadow:inset 0 0 0 2px var(--warn),0 0 0 6px color-mix(in srgb,var(--acc) 22%,transparent)}
 .curb{font-size:10px;font-weight:800;color:#fff;background:var(--acc);border-radius:999px;padding:1px 7px;letter-spacing:.04em;white-space:nowrap}
+.lrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)}
+.lrow:last-child{border-bottom:none}
+.lnum{min-width:26px;color:var(--mut);font-size:13px;text-align:right}
+.lname{flex:1}
+.lrow .chip{margin:0;font-size:12px;padding:1px 9px;font-weight:700}
+.lhead{font-weight:700;font-size:16px;text-align:center;flex:1;min-width:200px}
 .tdn{background:var(--acc);color:#fff;border-radius:999px;padding:0 8px;display:inline-block}
 .tdb{font-size:10px;font-weight:800;color:var(--acc);letter-spacing:.06em}
 .cell.warn{border-color:var(--warn);box-shadow:inset 0 0 0 2px var(--warn)}
@@ -408,6 +414,49 @@ function renderCal(){
  ${alert}<div class="grid">${dows}${cells}</div>${legend}${range}${summary}`;
 }
 
+/* ---------- Listă pentru o tură ---------- */
+let listShift=null,lastUp='';
+function shiftStart(ds){const d=parse(ds),y=d.getFullYear(),m=d.getMonth(),dd=d.getDate();return shiftOf(ds)==='Z'?new Date(y,m,dd,7):new Date(y,m,dd,19)}
+function upcomingShift(){
+ const n=new Date();
+ for(let o=0;o<=8;o++){
+  const ds=fmt(new Date(n.getFullYear(),n.getMonth(),n.getDate()+o,12));
+  if(shiftOf(ds)!=='L'&&shiftStart(ds)>n)return ds;
+ }
+ return null;
+}
+function stepShift(ds,dir){
+ for(let i=1;i<=6;i++){const d=parse(ds);d.setDate(d.getDate()+dir*i);const x=fmt(d);if(shiftOf(x)!=='L')return x}
+ return ds;
+}
+const shiftHead=ds=>`${shiftOf(ds)==='Z'?'Tura de zi (07:00–19:00)':'Tura de noapte (19:00–07:00)'} · ${WD[parse(ds).getDay()]} ${fmtRo(ds)}`;
+function listText(ds){
+ const abs=new Map((data.absences[ds]||[]).map(a=>[a.n,a.c]));
+ return shiftHead(ds)+'\n'+data.members.map((n,i)=>`${i+1}. ${n}${abs.has(n)?' — '+abs.get(n):''}`).join('\n');
+}
+async function copyText(t){
+ try{await navigator.clipboard.writeText(t);return true}catch{}
+ try{const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}catch{return false}
+}
+function renderList(){
+ const up=upcomingShift(),ds=listShift||up;
+ lastUp=up||'';
+ if(!ds)return '<div class="card">Nu există ture în perioada următoare.</div>';
+ const abs=new Map((data.absences[ds]||[]).map(a=>[a.n,a.c]));
+ const out=data.members.filter(n=>abs.has(n)).length,thr=+data.settings.threshold;
+ const isUp=ds===up;
+ const rows=data.members.map((n,i)=>{
+  const c=abs.get(n);
+  return `<div class="lrow"><span class="lnum">${i+1}.</span><span class="lname">${esc(n)}</span>${c?`<span class="chip ${CL[c]||'cpx'}" title="${esc(CODES[c]||'')}">${esc(c)}</span>`:''}${editing?`<button data-a="listUp" data-i="${i}"${i===0?' disabled':''}>↑</button><button data-a="listDown" data-i="${i}"${i===data.members.length-1?' disabled':''}>↓</button>`:''}</div>`;
+ }).join('')||'<p class="mut">Nu există colegi. Adaugă-i în fila Echipă (la editare).</p>';
+ const tools=editing?`<div class="card"><h3>Ordonează lista</h3><div class="row"><button data-a="listAz">A–Z</button><button data-a="listAbsFirst">Absenții primii</button><button data-a="listAbsLast">Absenții la sfârșit</button></div><div class="small">Ordinea se salvează odată cu restul datelor (apasă „Salvează în GitHub”) și se vede la toți.</div></div>`:'';
+ return `<div class="bar"><button data-a="listPrev">‹</button><div class="lhead">${esc(shiftHead(ds))}</div><button data-a="listNext">›</button></div>
+ <div class="row" style="justify-content:center">${isUp?'<span class="small">Tura care urmează</span>':'<button data-a="listReset">Înapoi la tura care urmează</button>'}</div>
+ ${out>thr?`<div class="alert">⚠ ${out} persoane libere (peste ${thr})</div>`:''}
+ <div class="card">${rows}<div class="small" style="margin-top:8px">${out} libere din ${data.members.length}</div></div>
+ <div class="row"><button class="pri" data-a="listCopy">Copiază lista</button></div>${tools}`;
+}
+
 /* ---------- Vacanțe ---------- */
 const mod=(a,n)=>((a%n)+n)%n;
 function takenOf(v){return Math.min(v.slots,data.rotation.order.length)}
@@ -482,12 +531,12 @@ function render(){
  if(locked){showLogin();return}
  document.body.classList.toggle('edit',editing);
  $('#title').textContent=data.settings.team||'Planificare tură';
- const tabs=[['cal','Calendar'],['vac','Vacanțe']];
+ const tabs=[['cal','Calendar'],['list','Listă'],['vac','Vacanțe']];
  if(editing)tabs.push(['team','Echipă'],['set','Setări']);
  if(!tabs.some(t=>t[0]===view))view='cal';
  $('#tabs').innerHTML=tabs.map(([k,l])=>`<button class="tab${k===view?' on':''}" data-a="tab" data-k="${k}">${l}</button>`).join('');
  $('#ebar').innerHTML=editing?`<div class="ebar"><b>Mod editare <span id="dirtyTxt" style="font-weight:400">${dirty?'· modificări nesalvate':''}</span></b><button id="saveBtn" class="pri" data-a="save"${dirty?'':' disabled'}>Salvează în GitHub</button><button data-a="exitEdit">Ieși</button></div>`:'';
- $('#app').innerHTML=view==='cal'?renderCal():view==='vac'?renderVac():view==='team'?renderTeam():renderSet();
+ $('#app').innerHTML=view==='cal'?renderCal():view==='list'?renderList():view==='vac'?renderVac():view==='team'?renderTeam():renderSet();
  $('#foot').innerHTML=editing?'':'<a href="#" data-a="startEdit">Editare</a>'+(encOn?' · <a href="#" data-a="logout">Deconectare</a>':'');
  if(dayOpen)showDlg(dayDlg(dayOpen));
  if(view==='cal'){const t=document.querySelector('.cell.cur');if(t&&t.scrollIntoView&&!didScroll){didScroll=true;t.scrollIntoView({block:'center',inline:'center'})}}
@@ -632,10 +681,25 @@ const A={
   const c=getCodes();delete c[id];setCodes(c);markDirty();render();
  },
  pwOff:()=>{if(!confirm('Datele vor deveni vizibile pentru oricine are linkul. Continui?'))return;encOn=false;encMode='';PW='';DK=null;SLOTS=[];data.access=[];clearPw();markDirty();render()},
+ listPrev:()=>{listShift=stepShift(listShift||upcomingShift(),-1);render()},
+ listNext:()=>{listShift=stepShift(listShift||upcomingShift(),1);render()},
+ listReset:()=>{listShift=null;render()},
+ listCopy:async()=>{const ds=listShift||upcomingShift();if(!ds)return;toast(await copyText(listText(ds))?'Lista a fost copiată.':'Nu am putut copia lista.')},
+ listUp:e=>{if(!editing)return;const i=+e.dataset.i,m=data.members;if(i>0){[m[i-1],m[i]]=[m[i],m[i-1]];markDirty();render()}},
+ listDown:e=>{if(!editing)return;const i=+e.dataset.i,m=data.members;if(i<m.length-1){[m[i+1],m[i]]=[m[i],m[i+1]];markDirty();render()}},
+ listAz:()=>{if(!editing)return;data.members.sort((a,b)=>a.localeCompare(b,'ro'));markDirty();render()},
+ listAbsFirst:()=>{if(!editing)return;listPart(true)},
+ listAbsLast:()=>{if(!editing)return;listPart(false)},
  export:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='data.json';a.click()},
  importPick:()=>$('#imp').click()
 };
 const vac=e=>data.vacations.find(v=>v.id===e.dataset.v);
+function listPart(absFirst){
+ const ds=listShift||upcomingShift();if(!ds)return;
+ const abs=new Set((data.absences[ds]||[]).map(a=>a.n));
+ const a=data.members.filter(n=>abs.has(n)),p=data.members.filter(n=>!abs.has(n));
+ data.members=absFirst?a.concat(p):p.concat(a);markDirty();render();
+}
 function rotKeep(fn){
  const r=data.rotation,Y=vacYear,first=r.order[startIdx(Y)];
  fn();
@@ -674,8 +738,9 @@ window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.return
 
 if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 function tick(){
- if(locked||!data||editing||view!=='cal')return;
+ if(locked||!data||editing||(view!=='cal'&&view!=='list'))return;
  const d=$('#dlg');if(d&&d.open)return;
+ if(view==='list'){if(!listShift&&upcomingShift()!==lastUp)render();return}
  const c=curShift();
  if(c.ds+'|'+c.active!==lastCur)render();
 }
