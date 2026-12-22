@@ -53,6 +53,11 @@ input,select{background:var(--card);border:1px solid var(--bd);border-radius:8px
 .cell.cur{outline:3px solid var(--acc);outline-offset:1px;box-shadow:0 0 0 6px color-mix(in srgb,var(--acc) 22%,transparent);position:relative;z-index:1}
 .cell.cur.warn{box-shadow:inset 0 0 0 2px var(--warn),0 0 0 6px color-mix(in srgb,var(--acc) 22%,transparent)}
 .curb{font-size:10px;font-weight:800;color:#fff;background:var(--acc);border-radius:999px;padding:1px 7px;letter-spacing:.04em;white-space:nowrap}
+.tg{font-size:11px;border-radius:999px;padding:1px 8px;background:var(--l);border:1px solid var(--bd);color:var(--mut);white-space:nowrap}
+.tg.p{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.tg.m{border-color:var(--acc);color:var(--acc);font-weight:700}
+.msg{white-space:pre-wrap;background:var(--l);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin:8px 0;font:inherit;font-size:14px;line-height:1.5;word-break:break-word}
+textarea{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:6px 8px;font:inherit;color:var(--tx);max-width:100%}
 .lrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)}
 .lrow:last-child{border-bottom:none}
 .lnum{min-width:26px;color:var(--mut);font-size:13px;text-align:right}
@@ -253,6 +258,14 @@ function showCode(label,code){
  <div class="row"><button class="pri" data-a="codeCopy" data-code="${esc(code)}">Copiază</button><button data-a="closeDlg">Închide</button></div>
  <div class="small">Apasă „Salvează în GitHub” ca să devină valabil.</div>`);
 }
+function msgCard(){
+ const m=data.msg;
+ return `<div class="card"><h3>Mesajul către dispecerat</h3>
+ <div class="row"><label>Salut <input data-c="msgGreet" value="${esc(m.greet)}" size="30"></label></div>
+ <div class="row"><label style="width:100%">Paragraful BB<textarea data-c="msgBb" rows="3" style="width:100%">${esc(m.bb)}</textarea></label></div>
+ <div class="row"><label>Încheiere <input data-c="msgFooter" value="${esc(m.footer)}" size="36"></label></div>
+ <div class="small">Aceste texte apar în mesajul din fila Listă. Paragraful AA și lista se completează automat.</div></div>`;
+}
 function accessCard(){
  const cache=getCodes();
  const list=(data.access||[]).map(a=>`<div class="row"><b style="min-width:120px">${esc(a.label)}</b><code>${esc(a.id)}…</code>${cache[a.id]?`<button data-a="codeShow" data-id="${esc(a.id)}">Arată codul</button>`:'<span class="small">cod generat pe alt dispozitiv</span>'}<button class="danger" data-a="codeDel" data-id="${esc(a.id)}">Șterge</button></div>`).join('');
@@ -266,6 +279,7 @@ function accessCard(){
 function normalize(d){
  d.settings=Object.assign({team:'Tura mea',anchor:'2026-12-01',threshold:5},d.settings||{});
  d.members=d.members||[];d.absences=d.absences||{};d.access=d.access||[];
+ d.msg=Object.assign({greet:'Bună ziua domnilor,',bb:'Mergem pe doar 2 manevre consecutive, dubluri la liber, inclusiv Midia-Mangalia, fără a schimba ordinea listată.',footer:'Acest mesaj este trimis către dispecerat.'},d.msg||{});
  d.vacations=d.vacations||structuredClone(DEFAULT.vacations);
  d.vacations.forEach(v=>{v.periods=v.periods||{};v.slots=Math.max(0,parseInt(v.slots??5)||0);delete v.order});
  d.rotation=Object.assign({order:[],baseYear:new Date().getFullYear(),overrides:{}},d.rotation||{});
@@ -430,9 +444,45 @@ function stepShift(ds,dir){
  return ds;
 }
 const shiftHead=ds=>`${shiftOf(ds)==='Z'?'Tura de zi (07:00–19:00)':'Tura de noapte (19:00–07:00)'} · ${WD[parse(ds).getDay()]} ${fmtRo(ds)}`;
-function listText(ds){
- const abs=new Map((data.absences[ds]||[]).map(a=>[a.n,a.c]));
- return shiftHead(ds)+'\n'+data.members.map((n,i)=>`${i+1}. ${n}${abs.has(n)?' — '+abs.get(n):''}`).join('\n');
+const SK='tura_listsel_v1';
+let SEL=null;
+function listSel(){
+ if(!SEL){try{SEL=JSON.parse(localStorage.getItem(SK)||'{}')||{}}catch{SEL={}}}
+ const ok=n=>n&&data.members.includes(n)?n:'';
+ return {last:ok(SEL.last),midia:ok(SEL.midia),signer:String(SEL.signer||'')};
+}
+function setSel(k,v){listSel();SEL[k]=v;try{localStorage.setItem(SK,JSON.stringify(SEL))}catch{}render()}
+function whenLabel(ds){
+ const tm=new Date();tm.setDate(tm.getDate()+1);
+ if(ds===fmt(new Date()))return 'azi';
+ if(ds===fmt(tm))return 'mâine';
+ return `${WD[parse(ds).getDay()]} ${fmtRo(ds).slice(0,5)}`;
+}
+/* primii doi disponibili după „ultimul la manevră”, în ordinea listei; sar peste absenți și peste persoana de la Midia */
+function nextInLine(ds,last,midia){
+ const names=data.members,n=names.length,res=[],i=names.indexOf(last);
+ if(i<0)return res;
+ const abs=new Set((data.absences[ds]||[]).map(a=>a.n));
+ for(let k=1;k<=n&&res.length<2;k++){
+  const nm=names[(i+k)%n];
+  if(nm===last||nm===midia||abs.has(nm))continue;
+  res.push(nm);
+ }
+ return res;
+}
+function msgInfo(ds){
+ const S=listSel(),m=data.msg,abs=new Map((data.absences[ds]||[]).map(a=>[a.n,a.c]));
+ const [p1,p2]=nextInLine(ds,S.last,S.midia);
+ let aa=`AA. Ultimul la manevră a fost ${S.last||'…'}`;
+ if(p1)aa+=`, primul ${whenLabel(ds)} va fi ${p1}`+(p2?`, urmat de ${p2} șamd.`:'.');
+ else aa+=S.last?', iar în tură nu mai este nimeni disponibil.':'.';
+ const rows=data.members.map((n,i)=>{
+  const parts=[];if(abs.has(n))parts.push(abs.get(n));if(n===S.midia)parts.push('Midia');
+  return `${i+1}. ${n}${parts.length?' — '+parts.join(', '):''}`;
+ });
+ const text=[m.greet,aa,'BB. '+m.bb,'',...rows,'',m.footer,'','Salutări,',S.signer||'…'].join('\n');
+ const missing=[];if(!S.last)missing.push('ultimul la manevră');if(!S.signer.trim())missing.push('cine semnează');
+ return {text,missing};
 }
 async function copyText(t){
  try{await navigator.clipboard.writeText(t);return true}catch{}
@@ -444,17 +494,26 @@ function renderList(){
  if(!ds)return '<div class="card">Nu există ture în perioada următoare.</div>';
  const abs=new Map((data.absences[ds]||[]).map(a=>[a.n,a.c]));
  const out=data.members.filter(n=>abs.has(n)).length,thr=+data.settings.threshold;
- const isUp=ds===up;
+ const isUp=ds===up,S=listSel(),nx=nextInLine(ds,S.last,S.midia);
+ const tag=n=>n===S.last?'<span class="tg">ultimul</span>':n===nx[0]?'<span class="tg p">primul</span>':n===nx[1]?'<span class="tg">urmează</span>':'';
  const rows=data.members.map((n,i)=>{
   const c=abs.get(n);
-  return `<div class="lrow"><span class="lnum">${i+1}.</span><span class="lname">${esc(n)}</span>${c?`<span class="chip ${CL[c]||'cpx'}" title="${esc(CODES[c]||'')}">${esc(c)}</span>`:''}${editing?`<button data-a="listUp" data-i="${i}"${i===0?' disabled':''}>↑</button><button data-a="listDown" data-i="${i}"${i===data.members.length-1?' disabled':''}>↓</button>`:''}</div>`;
+  return `<div class="lrow"><span class="lnum">${i+1}.</span><span class="lname">${esc(n)}</span>${tag(n)}${n===S.midia?'<span class="tg m">Midia</span>':''}${c?`<span class="chip ${CL[c]||'cpx'}" title="${esc(CODES[c]||'')}">${esc(c)}</span>`:''}${editing?`<button data-a="listUp" data-i="${i}"${i===0?' disabled':''}>↑</button><button data-a="listDown" data-i="${i}"${i===data.members.length-1?' disabled':''}>↓</button>`:''}</div>`;
  }).join('')||'<p class="mut">Nu există colegi. Adaugă-i în fila Echipă (la editare).</p>';
+ const opt=v=>'<option value="">—</option>'+data.members.map(n=>`<option${n===v?' selected':''}>${esc(n)}</option>`).join('');
+ const {text,missing}=msgInfo(ds);
+ const msg=`<div class="card"><h3>Mesaj către dispecerat</h3>
+  <div class="row"><label>Ultimul la manevră <select data-c="selLast">${opt(S.last)}</select></label></div>
+  <div class="row"><label>Persoana de la Midia <select data-c="selMidia">${opt(S.midia)}</select></label></div>
+  <div class="row"><label>Semnează <input data-c="selSigner" list="dl-mem" value="${esc(S.signer)}" placeholder="Nume prenume" size="24"></label><datalist id="dl-mem">${data.members.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
+  <div class="msg">${esc(text)}</div>
+  <div class="row"><button class="pri" data-a="listCopy"${missing.length?' disabled':''}>Copiază mesajul</button>${missing.length?`<span class="small">Alege: ${missing.join(' și ')}</span>`:''}</div></div>`;
  const tools=editing?`<div class="card"><h3>Ordonează lista</h3><div class="row"><button data-a="listAz">A–Z</button><button data-a="listAbsFirst">Absenții primii</button><button data-a="listAbsLast">Absenții la sfârșit</button></div><div class="small">Ordinea se salvează odată cu restul datelor (apasă „Salvează în GitHub”) și se vede la toți.</div></div>`:'';
  return `<div class="bar"><button data-a="listPrev">‹</button><div class="lhead">${esc(shiftHead(ds))}</div><button data-a="listNext">›</button></div>
  <div class="row" style="justify-content:center">${isUp?'<span class="small">Tura care urmează</span>':'<button data-a="listReset">Înapoi la tura care urmează</button>'}</div>
  ${out>thr?`<div class="alert">⚠ ${out} persoane libere (peste ${thr})</div>`:''}
  <div class="card">${rows}<div class="small" style="margin-top:8px">${out} libere din ${data.members.length}</div></div>
- <div class="row"><button class="pri" data-a="listCopy">Copiază lista</button></div>${tools}`;
+ ${msg}${tools}`;
 }
 
 /* ---------- Vacanțe ---------- */
@@ -521,6 +580,7 @@ function renderSet(){
  <div class="card"><h3>Conexiune GitHub</h3>
   <div class="mut">${c.owner&&c.repo?esc(c.owner+'/'+c.repo)+' · '+esc(c.branch)+' · '+esc(c.path):'neconfigurat'}</div>
   <div class="row"><button data-a="openSetup">Schimbă conexiunea</button><button class="danger" data-a="disconnect">Șterge tokenul din acest browser</button></div></div>
+ ${msgCard()}
  ${accessCard()}
  <div class="card"><h3>Copie de siguranță</h3>
   <div class="row"><button data-a="export">Descarcă data.json (necriptat)</button><label><button data-a="importPick">Încarcă data.json</button></label><input type="file" id="imp" accept=".json,application/json" hidden></div></div>`;
@@ -684,7 +744,7 @@ const A={
  listPrev:()=>{listShift=stepShift(listShift||upcomingShift(),-1);render()},
  listNext:()=>{listShift=stepShift(listShift||upcomingShift(),1);render()},
  listReset:()=>{listShift=null;render()},
- listCopy:async()=>{const ds=listShift||upcomingShift();if(!ds)return;toast(await copyText(listText(ds))?'Lista a fost copiată.':'Nu am putut copia lista.')},
+ listCopy:async()=>{const ds=listShift||upcomingShift();if(!ds)return;const {text,missing}=msgInfo(ds);if(missing.length){toast('Alege: '+missing.join(' și '),true);return}toast(await copyText(text)?'Mesajul a fost copiat.':'Nu am putut copia mesajul.')},
  listUp:e=>{if(!editing)return;const i=+e.dataset.i,m=data.members;if(i>0){[m[i-1],m[i]]=[m[i],m[i-1]];markDirty();render()}},
  listDown:e=>{if(!editing)return;const i=+e.dataset.i,m=data.members;if(i<m.length-1){[m[i+1],m[i]]=[m[i],m[i+1]];markDirty();render()}},
  listAz:()=>{if(!editing)return;data.members.sort((a,b)=>a.localeCompare(b,'ro'));markDirty();render()},
@@ -710,6 +770,12 @@ function rotKeep(fn){
 
 const CH={
  vacYear:t=>{vacYear=+t.value;render()},
+ selLast:t=>setSel('last',t.value),
+ selMidia:t=>setSel('midia',t.value),
+ selSigner:t=>setSel('signer',t.value.trim()),
+ msgGreet:t=>{data.msg.greet=t.value;markDirty();render()},
+ msgBb:t=>{data.msg.bb=t.value;markDirty();render()},
+ msgFooter:t=>{data.msg.footer=t.value;markDirty();render()},
  rotStart:t=>{data.rotation.overrides[vacYear]=+t.value;markDirty();render()},
  vacSlots:t=>{const v=data.vacations.find(x=>x.id===t.dataset.v);v.slots=Math.max(0,parseInt(t.value)||0);markDirty();render()},
  vacStart:t=>{const v=data.vacations.find(x=>x.id===t.dataset.v);v.periods[vacYear]=Object.assign(v.periods[vacYear]||{},{start:t.value});markDirty();render()},
