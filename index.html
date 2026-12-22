@@ -454,9 +454,10 @@ function listSel(){
 function setSel(k,v){listSel();SEL[k]=v;try{localStorage.setItem(SK,JSON.stringify(SEL))}catch{}render()}
 function whenLabel(ds){
  const tm=new Date();tm.setDate(tm.getDate()+1);
- if(ds===fmt(new Date()))return 'azi';
- if(ds===fmt(tm))return 'mâine';
- return `${WD[parse(ds).getDay()]} ${fmtRo(ds).slice(0,5)}`;
+ const zi=shiftOf(ds)==='Z';
+ if(ds===fmt(new Date()))return zi?'azi dimineață':'diseară';
+ if(ds===fmt(tm))return zi?'mâine dimineață':'mâine seară';
+ return `${WD[parse(ds).getDay()]} ${fmtRo(ds).slice(0,5)} ${zi?'dimineață':'seara'}`;
 }
 /* primii doi disponibili după „ultimul la manevră”, în ordinea listei; sar peste absenți și peste persoana de la Midia */
 function nextInLine(ds,last,midia){
